@@ -1026,7 +1026,9 @@
     });
 
     if (active.exercises.length) {
-      html += `<div class="wt-finishbar" style="display:flex;gap:10px;">
+      const sourceTpl = active.templateId ? templates.find(t => t.id === active.templateId) : null;
+      html += `<div class="wt-finishbar" style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${sourceTpl ? `<button class="wt-btn wt-btn-primary" id="wt-update-tpl-btn" style="flex:1 1 100%;">Update “${escapeHtml(sourceTpl.name)}” Template</button>` : ""}
         <button class="wt-btn wt-btn-ghost" id="wt-save-tpl-btn" style="flex:1;">Save as Template</button>
         <button class="wt-btn wt-btn-danger" id="wt-finish-btn" style="flex:1;">Finish Workout</button>
       </div>`;
@@ -1042,6 +1044,16 @@
     });
     document.getElementById("wt-save-tpl-btn")?.addEventListener("click", () => {
       openTemplateModal({ id: null, name: "", exerciseIds: active.exercises.map(e => e.libId) });
+    });
+    document.getElementById("wt-update-tpl-btn")?.addEventListener("click", () => {
+      const tpl = templates.find(t => t.id === active.templateId);
+      if (!tpl) return;
+      const exerciseIds = active.exercises.map(e => e.libId).filter(Boolean);
+      if (!confirm(`Replace the exercises in "${tpl.name}" with the ${exerciseIds.length} in this workout?`)) return;
+      tpl.exerciseIds = exerciseIds;
+      saveTemplates();
+      showToast(`"${tpl.name}" template updated`);
+      render();
     });
     document.querySelectorAll("[data-plate-ex]").forEach(b => {
       b.addEventListener("click", () => {
@@ -1117,16 +1129,19 @@
   }
 
   // ---------- ELAPSED SESSION TIMER (top of screen, runs across all tabs) ----------
+  const MAX_SESSION_MIN = 120; // sessions never count past this unless the duration is edited manually in History
   let elapsedInterval = null;
   function startElapsedTimer() {
     clearInterval(elapsedInterval);
     function tick() {
       const el = document.getElementById("wt-elapsed-timer");
       if (!active) { if (el) el.textContent = ""; clearInterval(elapsedInterval); return; }
-      const secs = Math.max(0, Math.floor((Date.now() - new Date(active.date)) / 1000));
+      const rawSecs = Math.max(0, Math.floor((Date.now() - new Date(active.date)) / 1000));
+      const capped = rawSecs >= MAX_SESSION_MIN * 60;
+      const secs = capped ? MAX_SESSION_MIN * 60 : rawSecs;
       const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
       const txt = h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
-      if (el) el.textContent = "⏱ " + txt;
+      if (el) el.textContent = "⏱ " + txt + (capped ? " (max)" : "");
     }
     tick();
     elapsedInterval = setInterval(tick, 1000);
@@ -1280,7 +1295,7 @@
   function startWorkoutFromTemplate(tplId) {
     const tpl = templates.find(t => t.id === tplId);
     if (!tpl) return;
-    active = { id: uid(), date: new Date().toISOString(), exercises: [] };
+    active = { id: uid(), date: new Date().toISOString(), exercises: [], templateId: tpl.id };
     tpl.exerciseIds.forEach(libId => {
       const lib = library.find(e => e.id === libId);
       if (lib) active.exercises.push(buildSessionExercise(lib));
@@ -1374,8 +1389,11 @@
       });
     });
     let durationMin = null;
-    if (s.finishedAt) {
-      durationMin = Math.max(1, Math.round((new Date(s.finishedAt) - new Date(s.date)) / 60000));
+    if (s.durationOverride > 0) {
+      durationMin = Math.round(s.durationOverride);
+    } else if (s.finishedAt) {
+      const raw = Math.max(1, Math.round((new Date(s.finishedAt) - new Date(s.date)) / 60000));
+      durationMin = Math.min(raw, MAX_SESSION_MIN);
     }
     return { totalWeight, totalSets, durationMin, cardioMin, cardioMi };
   }
@@ -1469,13 +1487,15 @@
       groupLibraryForDisplay(library).forEach(({ group, exercises }) => {
         html += `<div class="wt-settings-title" style="margin:18px 0 8px;">${escapeHtml(group)}</div>`;
         exercises.forEach(ex => {
-          html += `<div class="wt-lib-card">
+          const unavailable = ex.available === false;
+          html += `<div class="wt-lib-card" ${unavailable ? 'style="opacity:.55;"' : ""}>
             <div class="wt-lib-head">
               <div>
                 <div class="wt-lib-name">${escapeHtml(ex.name)}${ex.day ? `<span class="wt-daybadge">${escapeHtml(ex.day)}</span>` : ""}</div>
-                <div class="wt-lib-meta">${ex.mode === "cardio" ? `${ex.sets} × ${ex.durationMin}min/${ex.distanceMi}mi` : `${ex.sets} × ${ex.reps}${ex.usesWeight ? " @ " + ex.weight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s</div>
+                <div class="wt-lib-meta">${ex.mode === "cardio" ? `${ex.sets} × ${ex.durationMin}min/${ex.distanceMi}mi` : `${ex.sets} × ${ex.reps}${ex.usesWeight ? " @ " + ex.weight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s${unavailable ? " · not at my gym" : ""}</div>
               </div>
               <div class="wt-lib-actions">
+                <button class="wt-iconbtn" data-avail="${ex.id}" title="${unavailable ? "Not at my gym — tap to mark available" : "Available at my gym — tap to mark unavailable"}" ${unavailable ? "" : 'style="color:var(--accent);"'}>${unavailable ? "⊘" : "✓"}</button>
                 <button class="wt-iconbtn" data-guide="${ex.id}" title="How to / video">📖</button>
                 <button class="wt-iconbtn" data-edit="${ex.id}">✎</button>
                 <button class="wt-iconbtn" data-del="${ex.id}">✕</button>
@@ -1487,6 +1507,12 @@
     }
     $view.innerHTML = html;
     document.getElementById("wt-ai-open-btn").addEventListener("click", openAiTrainerModal);
+    document.querySelectorAll("[data-avail]").forEach(b => b.addEventListener("click", () => {
+      const ex = library.find(e => e.id === b.dataset.avail);
+      if (!ex) return;
+      ex.available = ex.available === false;
+      saveLibrary(); render();
+    }));
     document.querySelectorAll("[data-guide]").forEach(b => b.addEventListener("click", () => openExerciseGuideModal(b.dataset.guide)));
     document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openExerciseModal(b.dataset.edit)));
     document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => deleteExercise(b.dataset.del)));
@@ -1557,6 +1583,10 @@
                 </select>
               </div>
             </div>
+            <div class="wt-toggle-row">
+              <span>Available at my gym</span>
+              <div class="wt-switch ${ex.available === false ? "" : "on"}" id="wt-f-available"></div>
+            </div>
             <div class="wt-toggle-row ${mode === "cardio" ? "wt-hidden" : ""}" id="wt-f-usesweight-row">
               <span>Uses weight</span>
               <div class="wt-switch ${ex.usesWeight ? "on" : ""}" id="wt-f-usesweight"></div>
@@ -1603,6 +1633,8 @@
 
     const sw = document.getElementById("wt-f-usesweight");
     sw.addEventListener("click", () => sw.classList.toggle("on"));
+    const availSw = document.getElementById("wt-f-available");
+    availSw.addEventListener("click", () => availSw.classList.toggle("on"));
 
     document.getElementById("wt-f-mode").addEventListener("change", (e) => {
       const isCardio = e.target.value === "cardio";
@@ -1644,9 +1676,10 @@
         : { ...base, usesWeight: sw.classList.contains("on"),
             reps: parseInt(document.getElementById("wt-f-reps").value) || 1,
             weight: parseFloat(document.getElementById("wt-f-weight").value) || 0 };
+      newEx.available = availSw.classList.contains("on");
       if (id) {
         const idx = library.findIndex(e => e.id === id);
-        library[idx] = newEx;
+        library[idx] = { ...library[idx], ...newEx }; // keep fields the form doesn't edit (e.g. videoUrl)
       } else {
         library.push(newEx);
       }
@@ -1657,18 +1690,25 @@
   }
 
   // ---------- AI PERSONAL TRAINER ----------
+  // Exercises the AI may pick from: main-category library entries not flagged unavailable.
+  function aiPickableExercises() {
+    return library.filter(e => e.available !== false && (e.category || "main") === "main");
+  }
+
   function openAiTrainerModal() {
+    const pickable = aiPickableExercises();
+    const excluded = library.filter(e => e.available === false && (e.category || "main") === "main").length;
     const root = document.getElementById("wt-modal-root");
     root.innerHTML = `
       <div class="wt-modal-backdrop" id="wt-ai-backdrop">
         <div class="wt-modal">
           <h2>✨ AI Personal Trainer</h2>
-          <div class="wt-settings-sub" style="margin-bottom:12px;">Tell it what you've got, and it'll design a routine using your equipment.</div>
+          <div class="wt-settings-sub" style="margin-bottom:12px;">Builds a routine using only exercises from your library that are marked available at your gym.</div>
+          <div class="wt-settings-sub" style="margin-bottom:12px;color:var(--text);">
+            Picking from <b>${pickable.length}</b> exercise${pickable.length === 1 ? "" : "s"}${excluded ? ` (${excluded} marked unavailable ${excluded === 1 ? "is" : "are"} left out)` : ""}.
+            Use the ✓ button on each card in the Exercises tab to mark what you can't do.
+          </div>
           <div class="wt-form">
-            <div>
-              <label>Available equipment</label>
-              <textarea class="wt-textarea" id="wt-ai-equipment" style="min-height:80px;font-family:var(--font);font-size:14px;">Nautilus Instinct Dual Adjustable, Nautilus Vertical Row/Lat Pulldown, Nautilus Dual Leg Press/Calf Raise, Nautilus Leg Extension/Curl, Nautilus Multi Press, Nautilus Bench, Stairmaster, treadmills, free dumbbells, medicine balls, weighted vest</textarea>
-            </div>
             <div class="wt-form-row">
               <div>
                 <label>Goal</label>
@@ -1693,7 +1733,7 @@
           <div id="wt-ai-result"></div>
           <div class="wt-modal-actions">
             <button class="wt-btn wt-btn-ghost" id="wt-ai-cancel">Cancel</button>
-            <button class="wt-btn wt-btn-primary" id="wt-ai-generate">Generate</button>
+            <button class="wt-btn wt-btn-primary" id="wt-ai-generate" ${pickable.length ? "" : "disabled"}>Generate</button>
           </div>
         </div>
       </div>`;
@@ -1705,17 +1745,23 @@
   }
 
   async function runAiTrainer() {
-    const equipment = document.getElementById("wt-ai-equipment").value.trim();
     const goal = document.getElementById("wt-ai-goal").value;
     const days = document.getElementById("wt-ai-days").value;
     const resultBox = document.getElementById("wt-ai-result");
     const genBtn = document.getElementById("wt-ai-generate");
-    if (!equipment) return;
+    const pickable = aiPickableExercises();
+    if (!pickable.length) return;
 
     genBtn.disabled = true;
     resultBox.innerHTML = `<div class="wt-spinner"></div><div style="text-align:center;color:var(--text-muted);font-size:13px;">Designing your routine…</div>`;
 
-    const prompt = `You are a strength coach. Equipment available: ${equipment}. Goal: ${goal}. Training ${days} days per week using a sensible split for that frequency (e.g. push/pull/legs, upper/lower, or full body depending on frequency). Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly this shape: {"exercises":[{"name":"Exercise Name","day":"Push","usesWeight":true,"sets":4,"reps":10,"restSets":75,"restNext":60}]}. "day" must be one of Push, Pull, Legs, Cardio, Any. Include 12-16 exercises total covering the full split, using only the equipment listed. Keep it compact.`;
+    const listText = groupLibraryForDisplay(pickable)
+      .map(({ group, exercises }) => `${group}: ${exercises.map(e => e.name).join("; ")}`)
+      .join("\n");
+    const prompt = `You are a strength coach. Goal: ${goal}. Training ${days} days per week using a sensible split for that frequency (e.g. push/pull/legs, upper/lower, or full body depending on frequency).
+Choose ONLY from this list of exercises the user can do at their gym. Do not suggest anything that is not on the list, and copy the names exactly:
+${listText}
+Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly this shape: {"days":[{"name":"Push Day","exercises":["Exact Exercise Name","Another Exact Name"]}]}. Return exactly ${days} days, each with 5-8 exercises, and don't repeat an exercise within a day.`;
 
     try {
       const headers = { "Content-Type": "application/json" };
@@ -1730,7 +1776,7 @@
         headers,
         body: JSON.stringify({
           model: "claude-sonnet-4-6",
-          max_tokens: 1000,
+          max_tokens: 1500,
           messages: [{ role: "user", content: prompt }]
         })
       });
@@ -1743,54 +1789,55 @@
         .replace(/```json|```/g, "")
         .trim();
       const parsed = JSON.parse(text);
-      const exercises = Array.isArray(parsed.exercises) ? parsed.exercises : [];
-      if (!exercises.length) throw new Error("No exercises came back — try again");
-      renderAiPreview(exercises);
+      const byName = new Map(pickable.map(e => [e.name.toLowerCase(), e]));
+      let dropped = 0;
+      const plan = (Array.isArray(parsed.days) ? parsed.days : []).map(d => {
+        const exs = [];
+        (Array.isArray(d.exercises) ? d.exercises : []).forEach(n => {
+          const hit = byName.get(String(n).trim().toLowerCase());
+          if (hit && !exs.includes(hit)) exs.push(hit); else dropped++;
+        });
+        return { name: String(d.name || "Day"), exercises: exs };
+      }).filter(d => d.exercises.length);
+      if (!plan.length) throw new Error("No usable exercises came back — try again");
+      renderAiPreview(plan, dropped);
     } catch (e) {
-      resultBox.innerHTML = `<div class="wt-error-box">Couldn't generate a routine: ${escapeHtml(e.message || "unknown error")}. Try again, or adjust your equipment list.</div>`;
+      resultBox.innerHTML = `<div class="wt-error-box">Couldn't generate a routine: ${escapeHtml(e.message || "unknown error")}. Try again.</div>`;
     } finally {
       genBtn.disabled = false;
     }
   }
 
-  function renderAiPreview(exercises) {
+  // plan: [{ name, exercises: [libraryEntry, ...] }] — every exercise is already in the library and marked available.
+  function renderAiPreview(plan, dropped) {
     const resultBox = document.getElementById("wt-ai-result");
-    let html = `<div class="wt-settings-sub" style="margin:12px 0 4px;">Review, then add what you want to your library:</div>`;
-    exercises.forEach((ex, i) => {
+    let html = `<div class="wt-settings-sub" style="margin:12px 0 4px;">Pick the days to save as templates:${dropped ? ` <span style="color:var(--text-muted);">(${dropped} suggestion${dropped === 1 ? "" : "s"} not on your list were discarded)</span>` : ""}</div>`;
+    plan.forEach((d, i) => {
       html += `<label class="wt-ai-preview-item">
-        <input type="checkbox" data-ai-idx="${i}" checked>
+        <input type="checkbox" data-ai-day="${i}" checked>
         <div>
-          <div class="wt-ai-preview-name">${escapeHtml(ex.name || "Exercise")}${ex.day ? `<span class="wt-daybadge">${escapeHtml(ex.day)}</span>` : ""}</div>
-          <div class="wt-ai-preview-meta">${ex.sets || "?"} × ${ex.reps || "?"}${ex.usesWeight === false ? "" : " (weighted)"} · rest ${ex.restSets || 60}s/${ex.restNext || 60}s</div>
+          <div class="wt-ai-preview-name">${escapeHtml(d.name)}</div>
+          <div class="wt-ai-preview-meta">${d.exercises.map(e => escapeHtml(e.name)).join(" · ")}</div>
         </div>
       </label>`;
     });
-    html += `<button class="wt-btn wt-btn-primary wt-btn-block" id="wt-ai-add-btn" style="margin-top:14px;">Add Selected to Library</button>`;
+    html += `<button class="wt-btn wt-btn-primary wt-btn-block" id="wt-ai-add-btn" style="margin-top:14px;">Save Selected as Templates</button>`;
     resultBox.innerHTML = html;
     document.getElementById("wt-ai-add-btn").addEventListener("click", () => {
-      const existingNames = new Set(library.map(e => e.name.toLowerCase()));
-      let added = 0;
-      exercises.forEach((ex, i) => {
-        const cb = document.querySelector(`[data-ai-idx="${i}"]`);
+      let saved = 0;
+      plan.forEach((d, i) => {
+        const cb = document.querySelector(`[data-ai-day="${i}"]`);
         if (!cb || !cb.checked) return;
-        if (existingNames.has((ex.name || "").toLowerCase())) return;
-        library.push({
-          id: uid(),
-          name: ex.name || "Exercise",
-          day: ["Push", "Pull", "Legs", "Cardio"].includes(ex.day) ? ex.day : "",
-          mode: "strength",
-          usesWeight: ex.usesWeight !== false,
-          sets: parseInt(ex.sets) || 3,
-          reps: parseInt(ex.reps) || 10,
-          weight: 0,
-          restSets: parseInt(ex.restSets) || 75,
-          restNext: parseInt(ex.restNext) || 60
-        });
-        added++;
+        const name = "AI - " + d.name;
+        const exerciseIds = d.exercises.map(e => e.id);
+        const existing = templates.find(t => t.name === name);
+        if (existing) existing.exerciseIds = exerciseIds;
+        else templates.push({ id: uid(), name, exerciseIds });
+        saved++;
       });
-      saveLibrary();
+      saveTemplates();
       closeModal();
-      showToast(added + " exercise" + (added === 1 ? "" : "s") + " added");
+      showToast(saved + " template" + (saved === 1 ? "" : "s") + " saved — see the Workout tab");
       render();
     });
   }
@@ -1889,7 +1936,14 @@
         const idx = templates.findIndex(t => t.id === tplId);
         if (idx > -1) templates[idx] = { id: tplId, name, exerciseIds };
       } else {
-        templates.push({ id: uid(), name, exerciseIds });
+        const dup = templates.find(t => t.name.trim().toLowerCase() === name.toLowerCase());
+        if (dup) {
+          if (!confirm(`A template named "${dup.name}" already exists. Replace its exercises instead of making a duplicate?`)) return;
+          dup.exerciseIds = exerciseIds;
+          tplId = dup.id;
+        } else {
+          templates.push({ id: uid(), name, exerciseIds });
+        }
       }
       saveTemplates();
       closeModal();
@@ -2020,7 +2074,10 @@
             <div class="wt-hist-date">${isOpen ? "▾" : "▸"} ${fmtDate(d)}</div>
             <div class="wt-hist-sub">${parts.join(" · ")}</div>
           </div>
-          <button class="wt-iconbtn" data-hist-delete="${s.id}" title="Delete session">✕</button>
+          <div style="display:flex;gap:6px;">
+            <button class="wt-iconbtn" data-hist-duration="${s.id}" title="Edit duration">⏱</button>
+            <button class="wt-iconbtn" data-hist-delete="${s.id}" title="Delete session">✕</button>
+          </div>
         </div>`;
       if (isOpen) {
         s.exercises.forEach(e => {
@@ -2050,6 +2107,12 @@
         render();
       });
     });
+    document.querySelectorAll("[data-hist-duration]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSessionDurationModal(btn.dataset.histDuration);
+      });
+    });
     document.querySelectorAll("[data-hist-toggle]").forEach(card => {
       card.addEventListener("click", () => {
         const id = card.dataset.histToggle;
@@ -2057,6 +2120,54 @@
         else expandedHistoryIds.add(id);
         render();
       });
+    });
+  }
+
+  function openSessionDurationModal(sessionId) {
+    const s = sessions.find(x => x.id === sessionId);
+    if (!s) return;
+    const current = sessionStats(s).durationMin || "";
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-dur-backdrop">
+        <div class="wt-modal">
+          <h2>Edit Duration</h2>
+          <div class="wt-settings-sub" style="margin-bottom:12px;">Sessions are capped at ${MAX_SESSION_MIN} min by default. Enter the real length if it was different.</div>
+          <div class="wt-form">
+            <div>
+              <label>Duration (min)</label>
+              <input type="number" inputmode="numeric" min="1" id="wt-dur-input" value="${current}">
+            </div>
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-dur-cancel">Cancel</button>
+            ${s.durationOverride > 0 ? `<button class="wt-btn wt-btn-ghost" id="wt-dur-reset">Reset</button>` : ""}
+            <button class="wt-btn wt-btn-primary" id="wt-dur-save">Save</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-dur-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-dur-backdrop") closeModal();
+    });
+    document.getElementById("wt-dur-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-dur-reset")?.addEventListener("click", async () => {
+      delete s.durationOverride;
+      await saveSessions();
+      closeModal();
+      showToast("Duration reset");
+      render();
+    });
+    document.getElementById("wt-dur-save").addEventListener("click", async () => {
+      const v = parseInt(document.getElementById("wt-dur-input").value);
+      if (!(v > 0) || v > 1440) {
+        showToast("⚠ Enter a duration between 1 and 1440 minutes");
+        return;
+      }
+      s.durationOverride = v;
+      await saveSessions();
+      closeModal();
+      showToast("Duration updated");
+      render();
     });
   }
 
