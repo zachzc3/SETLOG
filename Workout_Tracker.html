@@ -542,6 +542,7 @@
   }
   .wt-main { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); }
   body.wt-resting .wt-main { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+  body.wt-resting .wt-toast { bottom: calc(172px + env(safe-area-inset-bottom)); }
 
   /* bottom nav: icons + taller targets */
   .wt-bottomnav { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
@@ -593,7 +594,20 @@
   .wt-restbar-label { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
   .wt-restbar-count { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .wt-restbar-next { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wt-restbar .wt-btn { padding: 12px 14px; }
+  .wt-restbar .wt-btn { min-height: 56px; min-width: 76px; padding: 12px 16px; font-size: 17px; font-weight: 800; border-radius: 12px; }
+  .wt-timer-btn { min-height: 52px; min-width: 88px; padding: 12px 18px; font-size: 17px; font-weight: 800; border-radius: 12px; }
+  .wt-pr-note { margin: 6px 0 0 34px; font-size: 12px; font-weight: 800; color: var(--accent); }
+  .wt-setrow.wt-set-pr .wt-setnum { background: var(--accent); color: #1A1200; }
+  .wt-next-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--accent-dim); font-size: 13px; }
+  .wt-next-hint strong { color: var(--accent); }
+  .wt-next-hint .wt-btn { margin-left: auto; }
+  .wt-week-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; }
+  .wt-week-name { width: 112px; flex-shrink: 0; color: var(--text); }
+  .wt-week-track { flex: 1; height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; }
+  .wt-week-fill { height: 100%; border-radius: 7px; background: var(--accent); }
+  .wt-week-num { width: 34px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .wt-backup-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .wt-backup-btns .wt-btn { flex: 1; min-height: 46px; }
 
   /* touch screens: 16px text in fields stops iPhone from zooming in on tap */
   @media (pointer: coarse) {
@@ -1284,7 +1298,7 @@
         const isNext = !s.done && ex.sets.slice(0, setIdx).every(p => p.done);
         if (!s.isWarmup) workingSetNum++;
         const lp = s.isWarmup ? null : lastPerf[workingSetNum - 1] || null;
-        html += `<div class="wt-setrow ${s.done ? "wt-set-done" : ""} ${isNext ? "wt-set-next" : ""} ${s.isWarmup ? "wt-set-warmup" : ""}">
+        html += `<div class="wt-setrow ${s.done ? "wt-set-done" : ""} ${s.done && s.isPR ? "wt-set-pr" : ""} ${isNext ? "wt-set-next" : ""} ${s.isWarmup ? "wt-set-warmup" : ""}">
           <div class="wt-setnum">${s.done ? (s.isPR ? "🏆" : "✓") : (s.isWarmup ? "W" : workingSetNum)}</div>
           ${ex.mode === "cardio" ? `
           <div class="wt-field">
@@ -1309,10 +1323,30 @@
           </div>` : ""}`}
           <button class="wt-logbtn" data-log="${exIdx}:${setIdx}" ${s.done || !isNext ? "disabled" : ""}>${s.done ? "✓" : "OK"}</button>
         </div>`;
+        if (s.done && s.isPR) {
+          const prText = s.prType === "reps-at-weight" ? `Rep record: ${s.reps} reps at ${s.weight} lb`
+            : s.prType === "reps" || !ex.usesWeight ? `New best: ${s.reps} reps`
+            : `New best weight: ${s.weight} lb`;
+          html += `<div class="wt-pr-note">🏆 PR · ${escapeHtml(prText)}</div>`;
+        }
         if (restState && restState.exIdx === exIdx && restState.afterSetIdx === setIdx) {
           html += renderInlineTimer();
         }
       });
+      if (ex.mode !== "cardio" && ex.usesWeight) {
+        const nowHint = nextWeightSuggestion(ex, ex.sets);
+        if (nowHint) {
+          html += `<div class="wt-next-hint">You hit every rep. <strong>Try ${nowHint.next} lb next time.</strong></div>`;
+        } else if (!ex.sets.some(x => x.done && !x.isWarmup)) {
+          const lastEx = getLastExercise(ex.libId, ex.name);
+          const lastHint = lastEx ? nextWeightSuggestion({ ...lastEx, targetReps: lastEx.targetReps || ex.targetReps, libId: ex.libId }, lastEx.sets.filter(x => x.done)) : null;
+          const planned = Math.max(0, ...ex.sets.filter(x => !x.isWarmup).map(x => Number(x.weight) || 0));
+          if (lastHint && planned < lastHint.next) {
+            html += `<div class="wt-next-hint"><span>Last time you hit every rep at ${lastHint.top} lb. <strong>Try ${lastHint.next} lb.</strong></span>
+              <button class="wt-btn wt-btn-primary wt-btn-sm" data-use-weight="${exIdx}:${lastHint.next}">Use ${lastHint.next} lb</button></div>`;
+          }
+        }
+      }
       html += `<div class="wt-set-tools">
         <button class="wt-btn wt-btn-ghost wt-btn-sm" data-add-set="${exIdx}">+ Add Set</button>
         <button class="wt-btn wt-btn-ghost wt-btn-sm" data-remove-last-set="${exIdx}" ${ex.sets.some(x => !x.done) && ex.sets.length > 1 ? "" : "disabled"}>− Remove Set</button>
@@ -1430,7 +1464,17 @@
       if (confirm(msg)) cancelWorkout();
     });
 
-    document.getElementById("wt-inline-timer-start")?.addEventListener("click", startRest);
+    document.getElementById("wt-inline-timer-start")?.addEventListener("click", () => { unlockAudio(); startRest(); });
+    document.querySelectorAll("[data-use-weight]").forEach(b => {
+      b.addEventListener("click", () => {
+        const [exI, w] = b.dataset.useWeight.split(":");
+        const ex = active.exercises[+exI];
+        if (!ex) return;
+        ex.sets.forEach(s => { if (!s.done && !s.isWarmup) s.weight = Number(w); });
+        saveActive(); render();
+        showToast(`Set to ${w} lb`);
+      });
+    });
     document.getElementById("wt-inline-timer-skip")?.addEventListener("click", finishRest);
     document.getElementById("wt-inline-timer-add15")?.addEventListener("click", () => addRestSeconds(15));
     document.getElementById("wt-inline-timer-secs")?.addEventListener("input", (e) => {
@@ -1680,19 +1724,47 @@
     return best;
   }
 
+  // Most reps ever logged at this weight or heavier (ignores the set being logged).
+  function bestRepsAtOrAbove(name, weight, excludeExIdx, excludeSetIdx) {
+    let found = false, reps = 0;
+    function scan(exList, isActive) {
+      exList.forEach((e, exI) => {
+        if (e.name !== name || !e.usesWeight) return;
+        e.sets.forEach((s, setI) => {
+          if (isActive && exI === excludeExIdx && setI === excludeSetIdx) return;
+          if (!s.done || s.isWarmup) return;
+          if ((s.weight || 0) >= weight) { found = true; if ((s.reps || 0) > reps) reps = s.reps || 0; }
+        });
+      });
+    }
+    sessions.forEach(s => scan(s.exercises, false));
+    if (active) scan(active.exercises, true);
+    return { found, reps };
+  }
+
   function logSet(exIdx, setIdx) {
+    unlockAudio();
     const ex = active.exercises[exIdx];
     const set = ex.sets[setIdx];
-    let isPR = false, newVal = 0;
+    let isPR = false, newVal = 0, prType = null;
     if (ex.mode !== "cardio" && !set.isWarmup) {
       const priorBest = bestValueForExercise(ex.name, ex.usesWeight, exIdx, setIdx);
       newVal = ex.usesWeight ? (set.weight || 0) : (set.reps || 0);
       isPR = newVal > 0 && newVal > priorBest;
+      if (isPR) prType = ex.usesWeight ? "weight" : "reps";
+      if (!isPR && ex.usesWeight && newVal > 0 && (set.reps || 0) > 0) {
+        const prior = bestRepsAtOrAbove(ex.name, newVal, exIdx, setIdx);
+        if (prior.found && (set.reps || 0) > prior.reps) { isPR = true; prType = "reps-at-weight"; }
+      }
     }
     set.done = true;
-    if (isPR) set.isPR = true;
+    if (isPR) { set.isPR = true; set.prType = prType; }
     saveActive();
-    if (isPR) showToast(`🏆 New PR — ${ex.usesWeight ? newVal + " lb" : newVal + " reps"} on ${ex.name}`);
+    if (isPR) {
+      if (prType === "reps-at-weight") showToast(`🏆 Rep record: ${set.reps} reps at ${newVal} lb on ${ex.name}`);
+      else showToast(`🏆 New PR: ${ex.usesWeight ? newVal + " lb" : newVal + " reps"} on ${ex.name}`);
+      if (navigator.vibrate) navigator.vibrate(60);
+    }
 
     const isLastSet = setIdx === ex.sets.length - 1;
     const hasIncompleteAfter = active.exercises.slice(exIdx + 1).some(e => e.sets.some(s => !s.done));
@@ -1715,7 +1787,37 @@
     } else {
       restState = null;
     }
-    render();
+    if (isLastSet || !hasMoreSetsThisEx) {
+      const hint = nextWeightSuggestion(ex, ex.sets);
+      if (hint && !isPR) showToast(`Every rep hit. Try ${hint.next} lb next time.`);
+    }
+    if (restState) startRest(); else render();
+  }
+
+  // ---------- NEXT WEIGHT SUGGESTION ----------
+  // When every working set of a weighted lift reached its target reps, suggest one step up.
+  function weightStepFor(ex) {
+    const lib = library.find(l => l.id === ex.libId);
+    const group = lib ? lib.muscleGroup : "";
+    return (group === "Legs" || /leg press|squat|deadlift|hip thrust/i.test(ex.name || "")) ? 10 : 5;
+  }
+  function nextWeightSuggestion(ex, sets) {
+    if (!ex || ex.mode === "cardio" || !ex.usesWeight) return null;
+    const target = Number(ex.targetReps) || 0;
+    if (target <= 0) return null;
+    const working = (sets || []).filter(x => !x.isWarmup);
+    if (!working.length || working.some(x => !x.done)) return null;
+    if (working.some(x => (Number(x.reps) || 0) < target)) return null;
+    const top = Math.max(...working.map(x => Number(x.weight) || 0));
+    if (top <= 0) return null;
+    return { top, next: top + weightStepFor(ex) };
+  }
+  function getLastExercise(libId, name) {
+    for (const s of sessions) {
+      const ex = s.exercises.find(e => (e.libId === libId || e.name === name) && e.sets.some(x => x.done && !x.isWarmup));
+      if (ex) return ex;
+    }
+    return null;
   }
 
   async function cancelWorkout() {
@@ -1781,8 +1883,8 @@
         <div class="wt-inline-timer-row">
           <input type="number" id="wt-inline-timer-secs" class="wt-inline-timer-secs" value="${restState.remaining}">
           <span style="color:var(--text-muted);font-size:12px;">sec</span>
-          <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-inline-timer-start">Start</button>
-          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-inline-timer-skip">Skip</button>
+          <button class="wt-btn wt-btn-primary wt-timer-btn" id="wt-inline-timer-start">Start</button>
+          <button class="wt-btn wt-btn-ghost wt-timer-btn" id="wt-inline-timer-skip">Skip</button>
         </div>
         ${restState.nextLabel ? `<div class="wt-inline-timer-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
       </div>`;
@@ -1859,9 +1961,19 @@
     render();
   }
 
+  // iPhone only plays sound from an audio context that was started by a tap,
+  // so the Log tap starts one and the end-of-rest beep reuses it.
+  let sharedAudioCtx = null;
+  function unlockAudio() {
+    try {
+      if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+    } catch (e) {}
+  }
   function beep() {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = sharedAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.type = "sine";
@@ -2640,9 +2752,50 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">${gridLines}${bars}</svg>`;
   }
 
+  function weeklyMuscleSets() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // back to Monday
+    const counts = {};
+    let total = 0;
+    const list = sessions.filter(s => new Date(s.date) >= start);
+    if (active) list.push(active);
+    list.forEach(s => s.exercises.forEach(e => {
+      if (e.mode === "cardio") return;
+      const n = e.sets.filter(x => x.done && !x.isWarmup).length;
+      if (!n) return;
+      total += n;
+      const lib = library.find(l => l.id === e.libId);
+      const v = getExerciseVisual({ name: e.name, muscleGroup: lib ? lib.muscleGroup : "" });
+      v.primary.forEach(m => { counts[m] = (counts[m] || 0) + n; });
+      v.secondary.forEach(m => { counts[m] = (counts[m] || 0) + n / 2; });
+    }));
+    return { start, total, rows: Object.entries(counts).filter(([m]) => MUSCLE_LABELS[m]).sort((a, b) => b[1] - a[1]) };
+  }
+
+  function renderWeeklyMuscleCard() {
+    const w = weeklyMuscleSets();
+    const since = w.start.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    if (!w.rows.length) {
+      return `<div class="wt-settings-card"><div class="wt-settings-title">Sets per Muscle This Week</div>
+        <div class="wt-settings-sub">No sets logged since ${since} yet.</div></div>`;
+    }
+    const max = Math.max(...w.rows.map(r => r[1]));
+    const fmt = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1);
+    return `<div class="wt-settings-card">
+      <div class="wt-settings-title">Sets per Muscle This Week</div>
+      <div class="wt-settings-sub">${w.total} working sets since ${since}. Helper muscles count as half a set.</div>
+      ${w.rows.map(([m, n]) => `<div class="wt-week-row">
+        <div class="wt-week-name">${escapeHtml(MUSCLE_LABELS[m])}</div>
+        <div class="wt-week-track"><div class="wt-week-fill" style="width:${Math.max(4, Math.round(n / max * 100))}%"></div></div>
+        <div class="wt-week-num">${fmt(n)}</div>
+      </div>`).join("")}
+    </div>`;
+  }
+
   function renderProgress() {
     if (!sessions.length) {
-      $view.innerHTML = `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
+      $view.innerHTML = (active ? renderWeeklyMuscleCard() : "") + `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
       return;
     }
     const recent = sessions.slice(0, 10).slice().reverse(); // oldest to newest, last 10
@@ -2658,7 +2811,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       Math.max(1, sessions.map(s => sessionStats(s).durationMin).filter(Boolean).length)
     );
 
-    let html = `
+    let html = renderWeeklyMuscleCard() + `
       <div class="wt-settings-card">
         <div class="wt-settings-title">All-Time</div>
         <div class="wt-settings-sub">
@@ -2734,6 +2887,15 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
   }
 
   // ---------- SETTINGS VIEW ----------
+  function lastBackupText() {
+    let iso = null;
+    try { iso = localStorage.getItem("wt-last-backup"); } catch (e) {}
+    if (!iso) return "<strong>No backup file saved yet.</strong>";
+    const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+    const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+    return days >= 14 ? `<strong>Last backup ${when}.</strong>` : `Last backup ${when}.`;
+  }
+
   function renderSettings() {
     const exportPayload = JSON.stringify({
       exportedAt: new Date().toISOString(),
@@ -2855,16 +3017,20 @@ Lat Pulldown	https://youtube.com/..."></textarea>
 
       <div class="wt-settings-card">
         <div class="wt-settings-title">Back up your data</div>
-        <div class="wt-settings-sub">Copy this text somewhere safe (Notes app, email to yourself). You can paste it back in below to restore.</div>
-        <textarea class="wt-textarea" id="wt-export-box" readonly>${escapeHtml(exportPayload)}</textarea>
-        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-copy-btn" style="margin-top:10px;">Copy to Clipboard</button>
-      </div>
-
-      <div class="wt-settings-card">
-        <div class="wt-settings-title">Restore from backup</div>
-        <div class="wt-settings-sub">Paste a backup you copied earlier, then tap Restore. This replaces your current exercises and history.</div>
-        <textarea class="wt-textarea" id="wt-import-box" placeholder="Paste backup JSON here"></textarea>
-        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-import-btn" style="margin-top:10px;">Restore</button>
+        <div class="wt-settings-sub">iPhone can clear a website's saved data if you don't open it for a while. Save a backup file to Files or iCloud Drive now and then. ${lastBackupText()}</div>
+        <div class="wt-backup-btns">
+          <button class="wt-btn wt-btn-primary" id="wt-download-btn">Save Backup File</button>
+          <button class="wt-btn wt-btn-ghost" id="wt-restore-file-btn">Restore from File</button>
+        </div>
+        <input type="file" id="wt-restore-file" accept="application/json,.json,text/plain" style="display:none">
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;color:var(--text-muted);font-size:13px;">Copy or paste a backup as text instead</summary>
+          <textarea class="wt-textarea" id="wt-export-box" readonly style="margin-top:10px;">${escapeHtml(exportPayload)}</textarea>
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-copy-btn" style="margin-top:10px;">Copy to Clipboard</button>
+          <div class="wt-settings-sub" style="margin-top:12px;">Paste a backup below, then tap Restore. This replaces your current exercises and history.</div>
+          <textarea class="wt-textarea" id="wt-import-box" placeholder="Paste backup JSON here"></textarea>
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-import-btn" style="margin-top:10px;">Restore</button>
+        </details>
       </div>
 
       <div class="wt-settings-card">
@@ -3052,25 +3218,72 @@ Lat Pulldown	https://youtube.com/..."></textarea>
       }
     });
 
-    document.getElementById("wt-import-btn").addEventListener("click", async () => {
-      const raw = document.getElementById("wt-import-box").value.trim();
+    async function restoreFromText(raw) {
+      raw = (raw || "").trim();
       if (!raw) return;
+      let parsed;
       try {
-        const parsed = JSON.parse(raw);
+        parsed = JSON.parse(raw);
         if (!Array.isArray(parsed.library) || !Array.isArray(parsed.sessions)) {
           throw new Error("Missing library or sessions array");
         }
-        library = parsed.library;
-        sessions = parsed.sessions;
-        templates = Array.isArray(parsed.templates) ? parsed.templates : templates;
-        await saveLibrary();
-        await saveSessions();
-        await saveTemplates();
-        showToast("Data restored");
-        render();
       } catch (e) {
         showToast("That didn't look like a valid backup");
+        return;
       }
+      const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleDateString() : "an unknown date";
+      if (!confirm(`Restore the backup from ${when}? It has ${parsed.sessions.length} workouts and replaces your current exercises and history.`)) return;
+      library = parsed.library;
+      sessions = parsed.sessions;
+      templates = Array.isArray(parsed.templates) ? parsed.templates : templates;
+      await saveLibrary();
+      await saveSessions();
+      await saveTemplates();
+      showToast("Data restored");
+      render();
+    }
+
+    document.getElementById("wt-import-btn").addEventListener("click", () => {
+      restoreFromText(document.getElementById("wt-import-box").value);
+    });
+
+    document.getElementById("wt-restore-file-btn").addEventListener("click", () => {
+      document.getElementById("wt-restore-file").click();
+    });
+    document.getElementById("wt-restore-file").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try { await restoreFromText(await file.text()); }
+      catch (err) { showToast("Couldn't read that file"); }
+    });
+
+    document.getElementById("wt-download-btn").addEventListener("click", async () => {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), library, sessions, templates }, null, 2);
+      const d = new Date();
+      const fname = `setlog-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+      const blob = new Blob([payload], { type: "application/json" });
+      let done = false;
+      // On phones the share sheet offers "Save to Files", which works even from the home screen app.
+      try {
+        const file = new File([blob], fname, { type: "application/json" });
+        if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "SETLOG backup" });
+          done = true;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+      if (!done) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      try { localStorage.setItem("wt-last-backup", new Date().toISOString()); } catch (e) {}
+      showToast("Backup saved");
+      render();
     });
 
     document.getElementById("wt-reset-btn").addEventListener("click", async () => {

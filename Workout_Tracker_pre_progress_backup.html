@@ -1,0 +1,3176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SETLOG">
+<title>SETLOG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #0B0E14;
+    --surface: #151A24;
+    --surface-2: #1D2330;
+    --border: #2A3140;
+    --text: #ECEEF2;
+    --text-muted: #8A93A6;
+    --accent: #F2A93B;
+    --accent-dim: #7A5A20;
+    --good: #4ADE80;
+    --danger: #E8604A;
+    --info: #4A90E2;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  #wt-root {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .wt-topbar {
+    padding: 22px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .wt-topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .wt-topbar .wt-sub {
+    color: var(--text-muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-top: 2px;
+  }
+  .wt-elapsed {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 800;
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wt-main {
+    flex: 1;
+    padding: 16px 16px 96px;
+    overflow-y: auto;
+  }
+
+  .wt-bottomnav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 4px;
+    z-index: 40;
+  }
+  .wt-navbtn {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 10px 4px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .wt-navbtn.active { color: var(--accent); background: var(--surface-2); }
+
+  .wt-btn {
+    font-family: var(--font);
+    border: none;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .wt-btn-primary { background: var(--accent); color: #1A1200; }
+  .wt-btn-primary:active { background: #d99427; }
+  .wt-btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .wt-btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .wt-btn-block { width: 100%; }
+  .wt-btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
+
+  .wt-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 60px 20px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .wt-empty .wt-empty-title {
+    color: var(--text);
+    font-weight: 800;
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+
+  .wt-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .wt-card.wt-done { opacity: 0.55; }
+  .wt-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .wt-ex-name { font-weight: 800; font-size: 16px; }
+  .wt-ex-target { color: var(--text-muted); font-size: 12px; margin-top: 2px; letter-spacing: 0.02em; }
+
+  .wt-setrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .wt-setnum {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .wt-setrow.wt-set-done .wt-setnum { background: var(--good); color: #0B2917; }
+  .wt-setrow.wt-set-warmup {
+    border: 1.5px solid var(--info);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .wt-setrow.wt-set-warmup .wt-setnum { background: var(--info); color: #0B1E33; }
+  .wt-setrow.wt-set-warmup.wt-set-done .wt-setnum { background: var(--good); color: #0B2917; }
+  .wt-iconbtn-active { background: var(--accent); color: #1A1200; border-color: var(--accent); }
+  .wt-field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .wt-field label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+  .wt-field input {
+    font-family: var(--font);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 8px 10px;
+    width: 100%;
+  }
+  .wt-field input:disabled { opacity: 0.5; }
+  .wt-logbtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #1A1200;
+    font-weight: 900;
+    font-size: 18px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .wt-logbtn:disabled { background: var(--good); color: #0B2917; }
+
+  .wt-addex-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .wt-addex-row select {
+    flex: 1;
+    font-family: var(--font);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .wt-finishbar { margin-top: 8px; }
+
+  /* Exercises tab */
+  .wt-lib-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .wt-lib-head { display: flex; justify-content: space-between; align-items: center; }
+  .wt-lib-name { font-weight: 800; font-size: 15px; }
+  .wt-lib-meta { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+  .wt-lib-actions { display: flex; gap: 6px; }
+  .wt-iconbtn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .wt-form { display: flex; flex-direction: column; gap: 10px; }
+  .wt-form label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+    display: block;
+  }
+  .wt-form input, .wt-form select {
+    font-family: var(--font);
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+  .wt-form-row { display: flex; gap: 10px; }
+  .wt-form-row > div { flex: 1; }
+  .wt-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .wt-switch {
+    width: 40px; height: 22px;
+    border-radius: 20px;
+    background: var(--border);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .wt-switch.on { background: var(--accent); }
+  .wt-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s;
+  }
+  .wt-switch.on::after { left: 20px; }
+
+  .wt-fab {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(148px);
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #1A1200;
+    border: none;
+    font-size: 26px;
+    font-weight: 900;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    cursor: pointer;
+    z-index: 41;
+  }
+  @media (max-width: 480px) {
+    .wt-fab { transform: none; right: 16px; left: auto; }
+  }
+
+  .wt-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 60;
+    display: flex;
+    align-items: flex-end;
+  }
+  .wt-modal {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    color: var(--text);
+  }
+  .wt-modal h2 { margin: 0 0 14px; font-size: 18px; font-weight: 800; }
+  .wt-modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .wt-modal-actions .wt-btn { flex: 1; }
+
+  /* History tab */
+  .wt-hist-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .wt-hist-date { font-weight: 800; font-size: 14px; }
+  .wt-hist-sub { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  .wt-hist-ex { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
+  .wt-hist-ex-name { font-weight: 700; margin-bottom: 3px; }
+  .wt-hist-set { color: var(--text-muted); }
+
+  /* History calendar view */
+  .wt-cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .wt-cal-nav-title { font-weight: 800; font-size: 15px; }
+  .wt-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .wt-cal-dow {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding-bottom: 4px;
+  }
+  .wt-cal-cell {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px;
+    overflow: hidden;
+  }
+  .wt-cal-cell.wt-cal-empty { visibility: hidden; }
+  .wt-cal-cell.wt-cal-has-data { background: var(--surface-2); border-color: var(--accent-dim); cursor: pointer; }
+  .wt-cal-daynum { font-weight: 800; font-size: 11px; color: var(--text); }
+  .wt-cal-stat { color: var(--accent); font-weight: 700; font-size: 9px; line-height: 1.25; margin-top: 2px; }
+
+  /* Inline rest timer */
+  .wt-inline-timer {
+    background: var(--surface-2);
+    border: 1px solid var(--accent-dim);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 10px 0 0;
+  }
+  .wt-inline-timer-label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .wt-inline-timer-count {
+    font-size: 34px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+  .wt-inline-timer-next {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin: 4px 0 10px;
+  }
+  .wt-inline-timer-row, .wt-inline-timer-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .wt-inline-timer-secs {
+    width: 66px;
+    font-family: var(--font);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  /* Settings tab */
+  .wt-settings-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .wt-settings-title { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+  .wt-settings-sub { color: var(--text-muted); font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
+  .wt-settings-row { display: flex; gap: 8px; }
+  .wt-textarea {
+    width: 100%;
+    min-height: 110px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 9px;
+    padding: 10px;
+    resize: vertical;
+  }
+  .wt-toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--good);
+    color: #0B2917;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    z-index: 90;
+    max-width: 480px;
+  }
+
+  .wt-daybadge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    background: rgba(242,169,59,0.12);
+    border: 1px solid var(--accent-dim);
+    border-radius: 6px;
+    padding: 2px 6px;
+    margin-left: 6px;
+  }
+
+  .wt-ai-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #2A3140, #1D2330);
+    border: 1px solid var(--accent-dim);
+    color: var(--accent);
+    font-family: var(--font);
+    font-weight: 800;
+    font-size: 14px;
+    padding: 13px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    cursor: pointer;
+  }
+  .wt-spinner {
+    width: 28px; height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: wt-spin 0.8s linear infinite;
+    margin: 20px auto;
+  }
+  @keyframes wt-spin { to { transform: rotate(360deg); } }
+  .wt-ai-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .wt-ai-preview-item:last-child { border-bottom: none; }
+  .wt-ai-preview-item input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+  .wt-ai-preview-name { font-weight: 700; font-size: 14px; }
+  .wt-ai-preview-meta { color: var(--text-muted); font-size: 12px; }
+  .wt-error-box {
+    background: rgba(232,96,74,0.1);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  /* ===== beta: phone cleanup ===== */
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-text-size-adjust: 100%; }
+  body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  button { touch-action: manipulation; }
+  button:disabled { cursor: default; }
+
+  .wt-topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--bg);
+    padding: calc(14px + env(safe-area-inset-top)) 20px 10px;
+  }
+  .wt-title-row { display: flex; align-items: center; gap: 8px; }
+  .wt-beta-tag {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--info); border: 1px solid var(--info); border-radius: 6px; padding: 2px 6px;
+  }
+  .wt-main { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); }
+  body.wt-resting .wt-main { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+
+  /* bottom nav: icons + taller targets */
+  .wt-bottomnav { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+  .wt-navbtn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-height: 58px; padding: 6px 2px; font-size: 10.5px; letter-spacing: 0.04em;
+  }
+  .wt-navbtn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* log button: only the next set is orange, logged sets are green, later sets are grey */
+  .wt-logbtn:disabled { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+  .wt-setrow.wt-set-done .wt-logbtn:disabled { background: var(--good); color: #0B2917; border: none; }
+  .wt-setrow.wt-set-next .wt-setnum { background: var(--accent); color: #1A1200; }
+  .wt-set-tools { display: flex; gap: 8px; margin-top: 12px; }
+  .wt-set-tools .wt-btn { flex: 1; }
+
+  /* bigger icon buttons */
+  .wt-iconbtn { width: 42px; height: 42px; border-radius: 10px; font-size: 16px; flex-shrink: 0; }
+  .wt-iconbtn:disabled { opacity: 0.35; }
+  .wt-ex-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .wt-card-head > div:first-child { min-width: 0; }
+  .wt-lib-head > div:first-child { min-width: 0; padding-right: 8px; }
+
+  /* action sheet (exercise ⋯ menu) */
+  .wt-sheet-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--font); font-size: 16px; font-weight: 700; text-align: left;
+    padding: 14px 16px; border-radius: 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .wt-sheet-btn:disabled { opacity: 0.4; }
+  .wt-sheet-btn.wt-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+  .wt-sheet-icon { width: 24px; text-align: center; }
+
+  /* modals: centered column on wide screens */
+  .wt-modal-backdrop { justify-content: center; }
+  .wt-modal { max-width: 480px; }
+
+  /* rest timer bar: pinned above the nav while resting */
+  .wt-restbar {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 16px); max-width: 464px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--accent-dim); border-radius: 14px;
+    padding: 10px 12px; z-index: 45; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .wt-restbar-info { flex: 1; min-width: 0; }
+  .wt-restbar-label { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .wt-restbar-count { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .wt-restbar-next { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wt-restbar .wt-btn { padding: 12px 14px; }
+
+  /* touch screens: 16px text in fields stops iPhone from zooming in on tap */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; }
+    .wt-iconbtn { width: 44px; height: 44px; }
+  }
+
+  /* Exercise drawings, muscle map, inline video */
+  .wt-drawing { position: relative; height: 210px; background: #fff; border-radius: 12px; margin-top: 4px; overflow: hidden; }
+  .wt-drawing img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px; box-sizing: border-box; background: #fff; }
+  .wt-drawing img:first-child { animation: wt-pose-a 2.8s ease-in-out infinite; }
+  .wt-drawing img.wt-drawing-b { animation: wt-pose-b 2.8s ease-in-out infinite; }
+  @keyframes wt-pose-a { 0%, 38% { opacity: 1; } 50%, 88% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes wt-pose-b { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-drawing { display: flex; }
+    .wt-drawing img { position: static; width: 50%; animation: none !important; opacity: 1 !important; }
+  }
+  .wt-credit { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; line-height: 1.4; }
+  .wt-credit a, .wt-settings-sub a { color: inherit; text-decoration: underline; }
+  .wt-mm { display: flex; justify-content: center; gap: 22px; margin-top: 14px; }
+  .wt-mm-side svg { width: 92px; height: 202px; display: block; }
+  .wt-mm-side div { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .wt-mm polygon.wt-mm-off { fill: var(--surface-2); stroke: var(--border); stroke-width: 6; }
+  .wt-mm polygon.wt-mm-base { fill: var(--border); }
+  .wt-mm polygon.wt-mm-on { fill: var(--accent); }
+  .wt-mm polygon.wt-mm-half { fill: var(--accent-dim); }
+  .wt-mm-legend { font-size: 13px; color: var(--text); margin-top: 6px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .wt-mm-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+  .wt-mm-dot.wt-mm-on { background: var(--accent); }
+  .wt-mm-dot.wt-mm-half { background: var(--accent-dim); }
+  .wt-video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; margin-top: 12px; background: #000; }
+  .wt-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .wt-field label .wt-last { color: var(--accent); text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 2px; }
+  .wt-cancel-btn { margin-top: 10px; color: var(--text-muted); }
+
+  .wt-hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="wt-root">
+  <div class="wt-topbar">
+    <div class="wt-title-row"><h1>Session</h1></div>
+    <div class="wt-sub" id="wt-datestr"></div>
+    <div class="wt-elapsed" id="wt-elapsed-timer"></div>
+  </div>
+  <div class="wt-main" id="wt-view"></div>
+  <div class="wt-restbar wt-hidden" id="wt-restbar"></div>
+  <nav class="wt-bottomnav">
+    <button class="wt-navbtn" data-view="workout"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg><span>Workout</span></button>
+    <button class="wt-navbtn" data-view="exercises"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Exercises</span></button>
+    <button class="wt-navbtn" data-view="history"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>History</span></button>
+    <button class="wt-navbtn" data-view="progress"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M21 16V5"/></svg><span>Progress</span></button>
+    <button class="wt-navbtn" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+  </nav>
+</div>
+
+<div id="wt-modal-root"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  // Standalone-hosting storage: window.storage only exists inside the Claude artifact runtime.
+  // Outside it (e.g. GitHub Pages), fall back through: Supabase (if configured + signed in,
+  // for real cross-device sync) -> localStorage (single-device, always available as a floor).
+  // Everything else in this file just calls window.storage and never knows which tier is live.
+  const IS_NATIVE = !!window.storage;
+  let sbClient = null;
+  let sbUser = null;
+
+  function getSbConfig() {
+    try { return JSON.parse(localStorage.getItem("wt-sb-config") || "null"); }
+    catch (e) { return null; }
+  }
+  function setSbConfig(cfg) { localStorage.setItem("wt-sb-config", JSON.stringify(cfg)); }
+  function clearSbConfig() { localStorage.removeItem("wt-sb-config"); }
+
+  async function initStorage() {
+    if (IS_NATIVE) return;
+    const cfg = getSbConfig();
+    if (cfg && cfg.url && cfg.anonKey && window.supabase) {
+      try {
+        sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { data } = await sbClient.auth.getSession();
+        sbUser = data && data.session ? data.session.user : null;
+      } catch (e) { sbClient = null; sbUser = null; }
+    }
+    window.storage = {
+      get: async (key) => {
+        if (sbClient && sbUser) {
+          const { data, error } = await sbClient.from("kv_store").select("value").eq("key", key).maybeSingle();
+          if (error) throw error;
+          return data ? { value: data.value } : null;
+        }
+        const v = localStorage.getItem(key);
+        return v === null ? null : { value: v };
+      },
+      set: async (key, value) => {
+        if (sbClient && sbUser) {
+          const { error } = await sbClient.from("kv_store").upsert({ user_id: sbUser.id, key, value, updated_at: new Date().toISOString() });
+          if (error) throw error;
+          return;
+        }
+        localStorage.setItem(key, value);
+      },
+      delete: async (key) => {
+        if (sbClient && sbUser) {
+          const { error } = await sbClient.from("kv_store").delete().eq("key", key);
+          if (error) throw error;
+          return;
+        }
+        localStorage.removeItem(key);
+      }
+    };
+  }
+
+  const MUSCLE_GROUPS = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Cardio", "Other"];
+
+  const DEFAULT_LIBRARY = [
+    { id: "chest-press", name: "Chest Press (Multi Press)", muscleGroup: "Chest", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 90, restNext: 60 },
+    { id: "cable-shoulder-press", name: "Cable Shoulder Press", muscleGroup: "Shoulders", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 75, restNext: 60 },
+    { id: "incline-db-press", name: "Incline DB Press", muscleGroup: "Chest", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 75, restNext: 60 },
+    { id: "cable-lateral-raise", name: "Cable Lateral Raise", muscleGroup: "Shoulders", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 60, restNext: 45 },
+    { id: "triceps-pushdown", name: "Cable Triceps Pushdown", muscleGroup: "Arms", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 60, restNext: 60 },
+    { id: "vertical-row", name: "Vertical Row", muscleGroup: "Back", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 90, restNext: 60 },
+    { id: "lat-pulldown", name: "Lat Pulldown", muscleGroup: "Back", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 75, restNext: 60 },
+    { id: "face-pull", name: "Cable Face Pull", muscleGroup: "Shoulders", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 60, restNext: 45 },
+    { id: "db-row", name: "One-Arm DB Row", muscleGroup: "Back", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 75, restNext: 60 },
+    { id: "curl", name: "Cable / DB Curl", muscleGroup: "Arms", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 60, restNext: 60 },
+    { id: "leg-press", name: "Leg Press", muscleGroup: "Legs", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 120, restNext: 75 },
+    { id: "leg-extension", name: "Leg Extension", muscleGroup: "Legs", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 60, restNext: 60 },
+    { id: "leg-curl", name: "Leg Curl", muscleGroup: "Legs", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 60, restNext: 60 },
+    { id: "calf-raise", name: "Calf Raise", muscleGroup: "Legs", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 45, restNext: 45 },
+    { id: "walking-lunge", name: "Walking Lunge", muscleGroup: "Legs", usesWeight: true, sets: 3, reps: 10, weight: 0, restSets: 75, restNext: 60 }
+  ];
+
+  const RECOMMENDED_EXTRA_EXERCISES = [
+    // Warm-up
+    { name: "Treadmill Jog", muscleGroup: "Cardio", mode: "cardio", category: "warmup", usesWeight: false, day: "", sets: 1, durationMin: 2, distanceMi: 0.15, restSets: 0, restNext: 60 },
+    { name: "Band Pull-Aparts", muscleGroup: "Shoulders", mode: "strength", category: "warmup", usesWeight: false, day: "", sets: 2, reps: 15, weight: 0, restSets: 30, restNext: 30 },
+    { name: "Bodyweight Squats", muscleGroup: "Legs", mode: "strength", category: "warmup", usesWeight: false, day: "", sets: 2, reps: 15, weight: 0, restSets: 30, restNext: 30 },
+    { name: "Cat-Cow Stretch", muscleGroup: "Core", mode: "strength", category: "warmup", usesWeight: false, day: "", sets: 2, reps: 10, weight: 0, restSets: 20, restNext: 30 },
+    // Main gap-fillers
+    { name: "Medicine Ball Russian Twist", muscleGroup: "Core", mode: "strength", category: "main", usesWeight: true, day: "", sets: 3, reps: 15, weight: 6, restSets: 45, restNext: 45 },
+    { name: "Medicine Ball Slam", muscleGroup: "Core", mode: "strength", category: "main", usesWeight: true, day: "", sets: 3, reps: 12, weight: 8, restSets: 60, restNext: 45 },
+    { name: "Cable Row", muscleGroup: "Back", mode: "strength", category: "main", usesWeight: true, day: "", sets: 3, reps: 10, weight: 0, restSets: 75, restNext: 60 },
+    { name: "Treadmill Walk", muscleGroup: "Cardio", mode: "cardio", category: "main", usesWeight: false, day: "", sets: 1, durationMin: 25, distanceMi: 1.5, restSets: 0, restNext: 60 },
+    // Cool-down / stretch (cardio mode reused for hold time — Distance left at 0, see Settings note)
+    { name: "Standing Hamstring Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 0, restNext: 15 },
+    { name: "Child's Pose", muscleGroup: "Core", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 1, distanceMi: 0, restSets: 0, restNext: 0 },
+    { name: "Chest/Shoulder Doorway Stretch", muscleGroup: "Chest", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 1, distanceMi: 0, restSets: 0, restNext: 0 },
+    // TV / general flexibility session — longer holds, not tied to a specific workout
+    { name: "Seated Forward Fold", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 1.5, distanceMi: 0, restSets: 0, restNext: 20 },
+    { name: "Figure-4 Glute Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 1, distanceMi: 0, restSets: 15, restNext: 20 },
+    { name: "Downward Dog", muscleGroup: "Shoulders", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 1, distanceMi: 0, restSets: 0, restNext: 20 },
+    { name: "Seated Spinal Twist", muscleGroup: "Core", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 1, distanceMi: 0, restSets: 15, restNext: 20 },
+    { name: "Neck Stretch", muscleGroup: "Shoulders", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 1, distanceMi: 0, restSets: 0, restNext: 15 },
+    { name: "Butterfly Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 1.5, distanceMi: 0, restSets: 0, restNext: 20 },
+    { name: "Foam Roll Quads", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 2, distanceMi: 0, restSets: 0, restNext: 20 },
+    { name: "Legs Up the Wall", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 3, distanceMi: 0, restSets: 0, restNext: 0, videoUrl: "https://youtu.be/RWVmztMYL9I?si=cv0zwV4vPatmR-_-" },
+    // From Mayo Clinic's basic stretches guide — filling the gaps against what was already here
+    { name: "Calf Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Quadriceps Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Hip Flexor Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "IT Band Stretch", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Knee-to-Chest Stretch", muscleGroup: "Core", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Cross-Body Shoulder Stretch", muscleGroup: "Shoulders", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Triceps Stretch", muscleGroup: "Arms", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Cobra Stretch", muscleGroup: "Core", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 1, durationMin: 0.5, distanceMi: 0, restSets: 0, restNext: 20 },
+    { name: "Pigeon Pose", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 1, distanceMi: 0, restSets: 15, restNext: 20 },
+    { name: "Lat Stretch", muscleGroup: "Back", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 10, restNext: 20 },
+    { name: "Ankle Circles", muscleGroup: "Legs", mode: "cardio", category: "cooldown", usesWeight: false, day: "", sets: 2, durationMin: 0.5, distanceMi: 0, restSets: 5, restNext: 15 }
+  ];
+
+  const RECOMMENDED_TEMPLATES = [
+    { name: "Warm-up A", exerciseNames: ["Treadmill Jog", "Band Pull-Aparts", "Cat-Cow Stretch"] },
+    { name: "Warm-up B", exerciseNames: ["Treadmill Jog", "Bodyweight Squats", "Ankle Circles"] },
+    { name: "Warm-up C", exerciseNames: ["Treadmill Jog", "Cat-Cow Stretch", "Bodyweight Squats"] },
+    { name: "Monday", exerciseNames: ["Chest Press (Multi Press)", "Incline DB Press", "Cable Shoulder Press", "Cable Lateral Raise", "Cable Triceps Pushdown"] },
+    { name: "Tuesday", exerciseNames: ["Lat Pulldown", "Vertical Row", "Cable Row", "One-Arm DB Row", "Cable / DB Curl"] },
+    { name: "Wednesday", exerciseNames: ["Leg Press", "Leg Extension", "Leg Curl", "Calf Raise", "Walking Lunge"] },
+    { name: "Thursday", exerciseNames: ["Treadmill Walk", "Medicine Ball Russian Twist", "Medicine Ball Slam"] },
+    { name: "Friday", exerciseNames: ["Incline DB Press", "Chest Press (Multi Press)", "Cable Lateral Raise", "Cable Shoulder Press", "Cable Triceps Pushdown"] },
+    { name: "Saturday", exerciseNames: ["Vertical Row", "Cable Row", "Lat Pulldown", "Cable / DB Curl", "Cable Face Pull"] },
+    { name: "Sunday", exerciseNames: ["Leg Press", "Leg Curl", "Calf Raise", "Walking Lunge", "Medicine Ball Russian Twist"] },
+    { name: "Cool-down A", exerciseNames: ["Cross-Body Shoulder Stretch", "Chest/Shoulder Doorway Stretch", "Triceps Stretch", "Lat Stretch", "Neck Stretch"] },
+    { name: "Cool-down B", exerciseNames: ["Standing Hamstring Stretch", "Quadriceps Stretch", "Calf Stretch", "Hip Flexor Stretch", "IT Band Stretch"] },
+    { name: "Cool-down C (Full)", exerciseNames: ["Child's Pose", "Cat-Cow Stretch", "Seated Spinal Twist", "Downward Dog", "Cobra Stretch"] },
+    { name: "TV Stretch Routine", exerciseNames: ["Cat-Cow Stretch", "Downward Dog", "Cobra Stretch", "Seated Forward Fold", "Butterfly Stretch", "Figure-4 Glute Stretch", "Pigeon Pose", "Seated Spinal Twist", "Foam Roll Quads", "Legs Up the Wall", "Standing Hamstring Stretch", "Calf Stretch", "Quadriceps Stretch", "Hip Flexor Stretch", "IT Band Stretch", "Ankle Circles", "Knee-to-Chest Stretch", "Cross-Body Shoulder Stretch", "Lat Stretch", "Triceps Stretch", "Chest/Shoulder Doorway Stretch", "Neck Stretch", "Child's Pose"] }
+  ];
+
+  const EXERCISE_GUIDES = {
+    "chest press (multi press)": ["Adjust seat so handles line up with mid-chest.", "Feet flat, back against the pad, wrists straight.", "Press forward until arms extend without locking elbows.", "Control the return — don't let the stack slam."],
+    "cable shoulder press": ["Set handles to shoulder height, seated with back supported.", "Press directly overhead until arms extend.", "Avoid arching your lower back to finish the press.", "Lower with control back to shoulder height."],
+    "incline db press": ["Set the bench to a 30-45° incline.", "Hold dumbbells at shoulder level, palms forward.", "Press up and slightly together without locking elbows.", "Lower slowly until you feel a stretch in the chest."],
+    "cable lateral raise": ["Stand side-on to the low pulley, handle in the far hand.", "Raise your arm out to shoulder height, leading with the elbow.", "Keep a slight bend in the arm throughout.", "Lower with control — don't swing or use momentum."],
+    "cable triceps pushdown": ["Grip the attachment, elbows tucked at your sides.", "Push down until arms fully extend.", "Keep elbows stationary — don't let them flare out.", "Return with control."],
+    "vertical row": ["Chest against the pad, grip handles at shoulder width.", "Pull handles toward your torso, squeezing shoulder blades together.", "Keep a slight arch in your back.", "Return with control."],
+    "lat pulldown": ["Grip the bar wider than shoulder width, thighs secured.", "Pull the bar to your upper chest, leading with elbows not hands.", "Control the return to full arm extension.", "Avoid leaning back excessively to move more weight."],
+    "cable face pull": ["Set the pulley to face height with a rope attachment.", "Pull toward your face, elbows high and out.", "Squeeze your shoulder blades together at the end.", "Keep your torso still — no leaning back for momentum."],
+    "one-arm db row": ["One knee and hand on a bench, other foot on the floor, back flat.", "Pull the dumbbell toward your hip, elbow close to your body.", "Lower under control to full arm extension.", "Avoid twisting your torso to move the weight."],
+    "cable / db curl": ["Elbows tucked at your sides, palms facing up.", "Curl the weight up without swinging your torso.", "Pause briefly at the top.", "Lower slowly — the negative matters as much as the lift."],
+    "leg press": ["Feet shoulder-width on the platform, back flat against the pad.", "Lower until knees reach about 90° — don't let knees cave inward.", "Press through your heels back to start.", "Don't lock your knees out at the top."],
+    "leg extension": ["Back against the pad, shin pad resting just above your ankles.", "Extend legs until nearly straight, pause briefly at the top.", "Lower with control — don't let the stack drop.", "Avoid using momentum to kick the weight up."],
+    "leg curl": ["Pad positioned against the back of your ankles.", "Curl your heels toward your glutes, squeezing your hamstrings.", "Lower slowly, resisting the weight the whole way.", "Avoid arching your back to assist the movement."],
+    "calf raise": ["Balls of your feet on the platform, heels hanging off the edge.", "Rise onto your toes as high as possible, pause briefly.", "Lower until you feel a stretch in your calves.", "Don't bounce at the bottom."],
+    "walking lunge": ["Step forward, lowering until both knees near 90°.", "Keep your front knee tracking over your ankle, not past your toes.", "Push through your front heel to step into the next lunge.", "Keep your torso upright throughout."],
+    "treadmill jog": ["Start at a light, conversational pace.", "Land midfoot rather than heel-striking.", "Keep shoulders relaxed, arms swinging naturally.", "This is a warm-up — keep it easy, not a workout in itself."],
+    "band pull-aparts": ["Hold the band with arms extended in front, shoulder-width grip.", "Pull the band apart by squeezing your shoulder blades together.", "Keep your arms straight throughout.", "Return with control — don't let the band snap back."],
+    "bodyweight squats": ["Feet shoulder-width, toes slightly turned out.", "Push your hips back and bend your knees to lower.", "Go until thighs are roughly parallel to the floor.", "Drive through your heels back to standing, chest up."],
+    "cat-cow stretch": ["Hands and knees, wrists under shoulders, knees under hips.", "Inhale — drop your belly, lift head and tailbone (cow).", "Exhale — round your spine, tuck your chin (cat).", "Move slowly and continuously between the two."],
+    "medicine ball russian twist": ["Sit with knees bent, lean back slightly, feet on the floor.", "Hold the ball at your chest.", "Rotate side to side, tapping the ball near the floor each side.", "Keep your core braced throughout — move from your torso, not your arms."],
+    "medicine ball slam": ["Hold the ball overhead, feet shoulder-width apart.", "Hinge at the hips and slam the ball down as hard as you can.", "Let your knees bend to absorb the motion.", "Pick the ball back up (or catch the bounce) and reset."],
+    "cable row": ["Seated, feet on the platform, arms extended to the handle.", "Pull the handle to your torso, squeezing your shoulder blades.", "Keep your back straight — don't round to reach the finish.", "Return with control to full arm extension."],
+    "treadmill walk": ["Set a brisk but sustainable pace.", "Keep your posture upright — don't hold onto the rails.", "Swing your arms naturally.", "Adjust incline/speed rather than leaning on the machine for support."],
+    "standing hamstring stretch": ["Extend one leg forward, heel down, toes up.", "Hinge at the hips, keeping your back straight.", "Stop when you feel a stretch in the back of the extended leg — don't force it.", "Hold, then switch sides."],
+    "child's pose": ["Kneel with big toes touching, knees wide.", "Sit back onto your heels.", "Reach your arms forward, lowering your chest toward the floor.", "Breathe deeply and let your lower back relax."],
+    "chest/shoulder doorway stretch": ["Place your forearm on a doorframe, elbow at shoulder height.", "Step forward through the doorway until you feel a stretch.", "Keep your torso upright — don't overextend your lower back.", "Hold, then switch sides."],
+    "seated forward fold": ["Sit with legs extended straight in front of you.", "Hinge at the hips and reach toward your toes, keeping your back as straight as possible.", "Stop where you feel a stretch — don't force it or round excessively.", "Relax into the hold, breathing slowly."],
+    "figure-4 glute stretch": ["Lie on your back, knees bent, feet flat.", "Cross one ankle over the opposite knee.", "Pull the uncrossed leg toward your chest until you feel a stretch in the crossed leg's glute.", "Hold, then switch sides."],
+    "downward dog": ["Start on hands and knees, then lift your hips up and back.", "Straighten your legs as much as comfortable, heels reaching toward the floor.", "Keep hands shoulder-width, pressing the floor away from you.", "Let your head relax between your arms."],
+    "seated spinal twist": ["Sit with legs extended, then bend one knee and cross it over the other leg.", "Place the opposite elbow outside the bent knee and gently rotate your torso toward it.", "Keep your spine tall rather than slouching into the twist.", "Hold, then switch sides."],
+    "neck stretch": ["Sit or stand tall, shoulders relaxed.", "Gently tilt your head toward one shoulder until you feel a stretch along the opposite side of your neck.", "Hold without pulling — let gravity do the work.", "Return to center, then switch sides."],
+    "butterfly stretch": ["Sit with the soles of your feet together, knees out to the sides.", "Hold your feet and gently let your knees drop toward the floor.", "Keep your back straight rather than hunching forward.", "Hold — don't bounce your knees."],
+    "foam roll quads": ["Lie face-down, roller positioned under your thighs.", "Support your weight on your forearms and slowly roll from hip to knee.", "Pause on any tender spots for a few seconds.", "Keep your core engaged so your lower back doesn't sag."],
+    "legs up the wall": ["Sit sideways next to a wall, hip touching it.", "Swing your legs up the wall as you lie back onto the floor.", "Scoot your hips as close to the wall as is comfortable.", "Relax your arms out to the sides and breathe slowly — this is passive, not something to push into."],
+    "calf stretch": ["Stand an arm's length from a wall, hands on the wall.", "Step one foot back, keeping that back knee straight and heel on the floor.", "Bend your front knee, keeping your hips facing forward.", "Hold, then switch sides."],
+    "quadriceps stretch": ["Stand near a wall or support for balance.", "Grasp your ankle and gently pull your heel up toward your glutes.", "Keep your knees together and core tight — don't arch your back.", "Hold, then switch sides."],
+    "hip flexor stretch": ["Kneel on one knee (your mat works for cushioning), other foot planted forward.", "Keep a hand on your hip to avoid arching your lower back.", "Lean your weight forward onto your front leg until you feel a stretch in the back hip.", "Hold, then switch sides."],
+    "it band stretch": ["Stand near a wall for support.", "Cross one leg behind the other at the ankles.", "Reach the same-side arm overhead, leaning away from that side.", "Hold, then switch sides."],
+    "knee-to-chest stretch": ["Lie on your back on a firm surface (your mat works well).", "Gently pull one knee up toward your chest with both hands.", "Keep your other leg relaxed on the floor.", "Hold, then switch sides."],
+    "cross-body shoulder stretch": ["Bring one arm straight across your body.", "Hold it in place with your other arm, just above or below the elbow.", "Keep your shoulder down, away from your ear.", "Hold, then switch arms."],
+    "triceps stretch": ["Raise one arm overhead, then bend the elbow so your hand drops behind your head.", "Use your other hand to gently press down on that elbow.", "Keep your torso upright — don't lean to the side.", "Hold, then switch arms."],
+    "cobra stretch": ["Lie face-down, hands under your shoulders.", "Press through your hands to lift your chest off the floor, keeping hips down.", "Keep some bend in your elbows — don't force a full lockout.", "Hold, then lower back down."],
+    "pigeon pose": ["From hands and knees, bring one knee forward behind your wrist, shin angled across your body.", "Extend your other leg straight back behind you.", "Square your hips forward and fold over your front leg as far as comfortable.", "Hold, then switch sides."],
+    "lat stretch": ["Reach one arm overhead and lean your torso to the opposite side.", "Feel the stretch along the side of your body from your armpit down.", "Keep your hips square — don't twist, just lean.", "Hold, then switch sides."],
+    "ankle circles": ["Sit or stand, lift one foot slightly off the floor.", "Rotate your ankle slowly in a full circle, both directions.", "Keep the movement controlled, not fast or forced.", "Switch feet."]
+  };
+
+  // ---------- EXERCISE PICTURES + MUSCLE MAP ----------
+  // Drawings: Everkinetic (everkinetic.com, Greg Priday), https://github.com/everkinetic/data, CC BY-SA 4.0.
+  //   Files in img/everkinetic/ are unmodified copies. Each exercise has two poses (start and end).
+  // Muscle map shapes: react-body-highlighter, https://github.com/giavinh79/react-body-highlighter
+  //   MIT License, Copyright (c) 2020 GV79. Permission is hereby granted, free of charge, to any person obtaining a copy
+  //   of this software and associated documentation files (the "Software"), to deal in the Software without restriction,
+  //   including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  //   copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following
+  //   conditions: The above copyright notice and this permission notice shall be included in all copies or substantial
+  //   portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+  const EK_TITLES = {"0015": "Upright Cable Row", "0018": "Lateral Dumbbell Raises", "0020": "Back Fly's with Exercise Band", "0024": "Rear Deltoid Row Dumbbell", "0025": "Seated Cable Rows", "0038": "One Arm Dumbbell Shoulder Press", "0042": "Bench Press: Barbell", "0055": "Bench Press: Dumbbell", "0056": "Dumbbell Flys", "0066": "Bench Press: Machine", "0080": "Incline Dumbbell Press", "0087": "Pull Ups", "0093": "Pull Down: Underhand", "0113": "Side Plank", "0115": "Lunges: Dumbbell", "0117": "Lying Leg Curl Machine", "0119": "Seated Leg Curl", "0121": "Lunges: Dumbbell (Walking)", "0122": "Barbell Squat", "0127": "Leg Press", "0142": "Leg Extensions", "0162": "Bench Dips", "0205": "Triceps Pushdown: Cable", "0206": "Triceps Pushdown: Cable (Rope)", "0212": "Standing Biceps Curl with Cable", "0224": "Biceps Curl: Dumbbell", "0227": "Biceps Curl: Dumbbell (Hammer)", "0282": "Standing Calf Raises using Machine", "0288": "Seated Ab Crunch with Cable", "0291": "Crunches"};
+  // First match wins. ek = drawing id, p = main muscles, s = helper muscles.
+  const EXERCISE_VISUAL_RULES = [
+    [/hamstring stretch|forward fold/, null, ["hamstring"], ["lower-back", "calves"]],
+    [/child'?s pose/, null, ["lower-back"], ["upper-back", "gluteal"]],
+    [/knee.to.chest/, null, ["lower-back", "gluteal"], []],
+    [/doorway|chest.*stretch/, null, ["chest"], ["front-deltoids"]],
+    [/figure.?4|pigeon|glute stretch/, null, ["gluteal"], ["lower-back"]],
+    [/downward dog/, null, ["hamstring", "calves"], ["back-deltoids", "upper-back"]],
+    [/spinal twist/, null, ["lower-back", "obliques"], []],
+    [/neck stretch/, null, ["neck", "trapezius"], []],
+    [/butterfly stretch|groin stretch/, null, ["adductor"], []],
+    [/legs up the wall/, null, ["hamstring"], ["calves", "lower-back"]],
+    [/calf stretch|ankle circle/, null, ["calves"], []],
+    [/hip flexor/, null, ["quadriceps"], ["abs"]],
+    [/it band/, null, ["abductors"], []],
+    [/cross.body shoulder|shoulder stretch/, null, ["back-deltoids"], []],
+    [/triceps? stretch/, null, ["triceps"], []],
+    [/cobra/, null, ["abs"], ["lower-back"]],
+    [/lat stretch/, null, ["upper-back"], ["obliques"]],
+    [/cat.?cow|cat stretch/, null, ["lower-back"], ["abs"]],
+    [/quad/, null, ["quadriceps"], []],
+    [/face pull/, null, ["back-deltoids"], ["trapezius", "upper-back"]],
+    [/pull.?down/, "0093", ["upper-back"], ["biceps", "back-deltoids"]],
+    [/pull.?up|chin.?up/, "0087", ["upper-back"], ["biceps"]],
+    [/upright row/, "0015", ["front-deltoids", "trapezius"], ["biceps"]],
+    [/one.arm.*row|(db|dumbbell) row/, "0024", ["upper-back"], ["biceps", "back-deltoids"]],
+    [/(cable|seated|vertical|machine|low) row/, "0025", ["upper-back"], ["biceps", "back-deltoids"]],
+    [/\brow\b/, null, ["upper-back"], ["biceps", "back-deltoids"]],
+    [/pull.?apart|reverse fl|rear delt/, "0020", ["back-deltoids"], ["upper-back", "trapezius"]],
+    [/lateral raise|side raise/, "0018", ["front-deltoids", "back-deltoids"], ["trapezius"]],
+    [/incline.*press/, "0080", ["chest", "front-deltoids"], ["triceps"]],
+    [/chest press|multi press|machine press/, "0066", ["chest"], ["triceps", "front-deltoids"]],
+    [/(db|dumbbell) bench/, "0055", ["chest"], ["triceps", "front-deltoids"]],
+    [/bench press/, "0042", ["chest"], ["triceps", "front-deltoids"]],
+    [/\bfl(y|ies|ye)/, "0056", ["chest"], ["front-deltoids"]],
+    [/shoulder press|overhead press|military press/, "0038", ["front-deltoids"], ["triceps", "trapezius"]],
+    [/rope.*push.?down|push.?down.*rope/, "0206", ["triceps"], []],
+    [/push.?down/, "0205", ["triceps"], []],
+    [/\bdips?\b/, "0162", ["triceps"], ["chest", "front-deltoids"]],
+    [/lying leg curl/, "0117", ["hamstring"], ["calves"]],
+    [/leg curl|hamstring curl/, "0119", ["hamstring"], ["calves"]],
+    [/hammer curl/, "0227", ["biceps", "forearm"], []],
+    [/cable.*curl/, "0212", ["biceps"], ["forearm"]],
+    [/curl/, "0224", ["biceps"], ["forearm"]],
+    [/leg press/, "0127", ["quadriceps", "gluteal"], ["hamstring", "adductor"]],
+    [/leg extension/, "0142", ["quadriceps"], []],
+    [/calf raise/, "0282", ["calves"], []],
+    [/walking lunge/, "0121", ["quadriceps", "gluteal"], ["hamstring", "calves", "adductor"]],
+    [/lunge/, "0115", ["quadriceps", "gluteal"], ["hamstring", "calves", "adductor"]],
+    [/barbell squat|back squat/, "0122", ["quadriceps", "gluteal"], ["hamstring", "lower-back"]],
+    [/squat/, null, ["quadriceps", "gluteal"], ["hamstring", "adductor"]],
+    [/cable crunch/, "0288", ["abs"], ["obliques"]],
+    [/crunch/, "0291", ["abs"], ["obliques"]],
+    [/side plank/, "0113", ["obliques"], ["abs"]],
+    [/plank/, null, ["abs"], ["obliques", "front-deltoids"]],
+    [/russian twist|twist/, null, ["obliques"], ["abs"]],
+    [/slam/, null, ["abs", "upper-back"], ["front-deltoids", "obliques", "triceps"]],
+    [/treadmill|jog|\brun|walk|bike|cycl|elliptical|stair/, null, ["quadriceps", "hamstring", "calves"], ["gluteal"]]
+  ];
+  const MUSCLE_GROUP_FALLBACK = {
+    Chest: [["chest"], ["front-deltoids", "triceps"]],
+    Back: [["upper-back"], ["lower-back", "biceps"]],
+    Shoulders: [["front-deltoids", "back-deltoids"], ["trapezius"]],
+    Arms: [["biceps", "triceps"], ["forearm"]],
+    Legs: [["quadriceps", "hamstring", "gluteal"], ["calves"]],
+    Core: [["abs", "obliques"], ["lower-back"]],
+    Cardio: [["quadriceps", "hamstring", "calves"], ["gluteal"]]
+  };
+  const MUSCLE_LABELS = {
+    "chest": "Chest", "obliques": "Obliques", "abs": "Abs", "biceps": "Biceps", "triceps": "Triceps", "neck": "Neck",
+    "front-deltoids": "Front delts", "back-deltoids": "Rear delts", "abductors": "Outer thighs", "quadriceps": "Quads",
+    "calves": "Calves", "forearm": "Forearms", "trapezius": "Traps", "upper-back": "Lats & upper back",
+    "lower-back": "Lower back", "gluteal": "Glutes", "adductor": "Inner thighs", "hamstring": "Hamstrings"
+  };
+  const BODY_MAP = {"front":[["chest",["518 416 510 551 580 580 678 555 706 473 620 416","298 465 314 555 408 580 482 551 478 420 376 420"]],["obliques",["686 633 673 571 588 596 600 641 604 833 657 788 665 698","339 784 331 718 310 633 322 571 408 592 392 633 392 837"]],["abs",["563 592 580 641 584 780 584 927 563 984 551 1041 514 1078 510 845 506 673 510 571","437 588 486 571 490 673 486 845 482 1073 445 1037 408 914 408 784 412 645"]],["biceps",["167 682 180 714 229 661 290 539 278 494 204 559","714 494 702 547 763 661 816 718 829 690 788 555"]],["triceps",["694 555 694 616 759 727 776 702 755 673","224 694 298 555 298 608 229 731"]],["neck",["555 237 506 335 506 392 616 400 706 449 694 367 633 351 584 306","290 449 302 371 363 351 412 302 445 245 490 339 486 392 380 396"]],["front-deltoids",["784 531 796 478 792 412 759 380 710 363 722 429 714 473","282 473 212 531 200 478 204 408 245 371 286 371 269 433"]],["head",["424 29 400 118 420 196 461 233 498 253 547 224 576 192 592 102 571 24 498 0"]],["abductors",["527 1102 543 1249 600 1102 620 1000 649 943 600 927 567 1045","478 1106 449 1253 420 1159 404 1131 396 1073 380 1024 347 939 396 922 416 992 437 1053"]],["quadriceps",["347 988 371 1082 371 1278 343 1371 310 1327 294 1200 282 1114 294 1008 322 947","633 1057 645 1000 669 947 702 1012 710 1118 682 1331 653 1376 624 1286 620 1114","388 1294 384 1122 412 1184 445 1294 429 1351 400 1461 363 1465 355 1400","596 1457 555 1290 608 1139 612 1302 641 1396 629 1465","327 1384 265 1457 257 1367 257 1273 269 1143 294 1335","718 1131 739 1241 739 1404 727 1457 665 1384 702 1335"]],["knees",["339 1400 347 1433 355 1473 363 1510 351 1567 298 1567 273 1527 273 1473 302 1441","657 1400 722 1478 722 1522 698 1571 649 1567 629 1510"]],["calves",["714 1604 735 1535 767 1612 796 1678 784 1878 796 1955 747 1955","249 1947 278 1649 282 1604 261 1543 249 1576 224 1616 208 1678 220 1882 208 1955","727 1951 698 1592 653 1584 641 1624 641 1653 657 1771","355 1584 359 1624 359 1669 351 1722 351 1767 322 1820 306 1873 269 1947 273 1878 282 1804 286 1755 290 1698 298 1641 302 1588"]],["forearm",["61 886 102 751 147 702 163 743 192 735 45 976 0 1000","845 698 833 735 800 731 951 984 1000 1004 935 894 898 763","776 722 776 776 804 841 853 898 922 1012 947 996","69 1012 135 906 188 841 216 771 212 718 49 988"]]],"back":[["head",["506 0 460 9 409 55 404 128 451 200 557 200 591 136 596 47 557 13"]],["trapezius",["447 217 477 217 472 383 477 647 383 532 353 409 311 366 391 332 438 272","523 217 557 217 566 272 609 328 689 366 647 404 617 532 523 647 532 383"]],["back-deltoids",["294 370 230 391 174 443 183 536 243 494 272 464","711 370 783 396 826 447 817 536 749 489 723 451"]],["upper-back",["311 387 281 489 285 553 340 753 472 711 472 664 366 540 336 413","689 387 719 494 715 562 660 753 528 711 528 664 634 545 664 417"]],["triceps",["268 498 179 557 145 723 166 817 217 638 268 557","736 502 821 557 860 732 834 821 779 630 732 557","268 583 268 685 230 753 191 774 226 655","728 583 770 647 804 774 766 753 728 689"]],["lower-back",["477 728 345 770 353 834 494 1021 468 830","523 728 655 770 647 834 506 1021 532 838"]],["forearm",["864 757 911 834 932 940 1000 1064 962 1043 881 894 843 838","136 757 89 838 68 936 0 1064 38 1043 123 885 157 830","813 796 774 779 791 847 911 1038 932 1089 945 1047","187 796 221 779 209 843 94 1030 68 1085 51 1047"]],["gluteal",["447 996 302 1085 298 1187 315 1260 472 1213 494 1149","553 991 511 1145 523 1209 681 1260 698 1191 694 1085"]],["adductor",["481 1230 447 1230 413 1255 451 1443 485 1357 489 1294","519 1226 557 1234 591 1260 549 1443 519 1362 511 1294"]],["hamstring",["289 1221 311 1294 366 1260 353 1353 345 1502 294 1583 289 1468 277 1413 272 1315","715 1217 694 1289 638 1260 655 1366 664 1502 711 1583 715 1477 728 1421 736 1319","387 1255 443 1460 404 1668 362 1528 370 1353","617 1255 634 1362 643 1532 600 1668 562 1464"]],["knees",["345 1532 311 1591 336 1664 374 1626","664 1536 630 1630 668 1664 694 1591"]],["calves",["294 1604 285 1672 247 1796 238 1928 255 1970 285 1932 298 1800 319 1711 319 1668","374 1651 353 1677 332 1719 311 1804 302 1919 340 2000 387 1906 391 1689","630 1651 613 1685 617 1906 664 1996 706 1919 689 1796 668 1702","706 1604 723 1685 757 1791 766 1928 745 1966 723 1936 706 1796 681 1681"]],["left-soleus",["285 1957 302 1957 336 2017 306 2200 285 2136 268 1983"]],["right-soleus",["698 1957 719 1957 736 1983 719 2132 702 2196 672 2021"]]]};
+
+  function getExerciseVisual(ex) {
+    const name = (ex.name || "").toLowerCase();
+    for (const [re, ek, p, s] of EXERCISE_VISUAL_RULES) {
+      if (re.test(name)) return { ek, primary: p, secondary: s };
+    }
+    const fb = MUSCLE_GROUP_FALLBACK[ex.muscleGroup];
+    return { ek: null, primary: fb ? fb[0] : [], secondary: fb ? fb[1] : [] };
+  }
+
+  function renderExerciseDrawing(ekId) {
+    if (!ekId) return "";
+    const src = (pose) => `img/everkinetic/${ekId}-${pose}.svg`;
+    return `<div class="wt-drawing" role="img" aria-label="Drawing of ${escapeHtml(EK_TITLES[ekId] || "the exercise")}: start and end positions">
+        <img src="${src("relaxation")}" alt="" loading="lazy">
+        <img src="${src("tension")}" alt="" loading="lazy" class="wt-drawing-b">
+      </div>
+      <div class="wt-credit">Shown: ${escapeHtml(EK_TITLES[ekId] || "")}. Drawing by <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</div>`;
+  }
+
+  function renderMuscleMap(primary, secondary) {
+    const pri = new Set(primary), sec = new Set(secondary);
+    const side = (key, label) => {
+      const polys = BODY_MAP[key].map(([m, pts]) => {
+        const name = (m === "left-soleus" || m === "right-soleus") ? "calves" : m;
+        const cls = pri.has(name) ? "wt-mm-on" : sec.has(name) ? "wt-mm-half" : (m === "head" || m === "knees") ? "wt-mm-base" : "wt-mm-off";
+        return pts.map(p => `<polygon points="${p}" class="${cls}"/>`).join("");
+      }).join("");
+      return `<div class="wt-mm-side"><svg viewBox="0 0 1000 2200" aria-hidden="true">${polys}</svg><div>${label}</div></div>`;
+    };
+    const names = (list) => list.map(m => MUSCLE_LABELS[m] || m).join(", ");
+    return `<div class="wt-mm">${side("front", "Front")}${side("back", "Back")}</div>
+      ${primary.length ? `<div class="wt-mm-legend"><span class="wt-mm-dot wt-mm-on"></span>Main: ${escapeHtml(names(primary))}</div>` : ""}
+      ${secondary.length ? `<div class="wt-mm-legend"><span class="wt-mm-dot wt-mm-half"></span>Helping: ${escapeHtml(names(secondary))}</div>` : ""}`;
+  }
+
+  function youtubeId(url) {
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^www\.|^m\./, "");
+      let id = null;
+      if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+      else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+        if (u.pathname === "/watch") id = u.searchParams.get("v");
+        else { const m = u.pathname.match(/^\/(shorts|embed|live)\/([^/]+)/); if (m) id = m[2]; }
+      }
+      return id && /^[\w-]{11}$/.test(id) ? id : null;
+    } catch (e) { return null; }
+  }
+
+  function renderVideo(url) {
+    if (!url) return "";
+    const id = youtubeId(url);
+    const link = `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="wt-btn wt-btn-ghost wt-btn-block" style="margin-top:8px;text-decoration:none;text-align:center;display:block;">${id ? "Open in YouTube" : "▶ Open Video"}</a>`;
+    if (!id) return link;
+    return `<div class="wt-video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0" title="Exercise video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${link}`;
+  }
+
+  function renderMuscleDiagram(muscleGroup) {
+    const on = "var(--accent)", off = "var(--border)";
+    const outline = muscleGroup === "Back" ? `stroke="${on}" stroke-width="3"` : "";
+    const fill = (cond) => cond ? on : off;
+    return `<svg viewBox="0 0 120 200" width="100" height="167" style="display:block;margin:0 auto;">
+        <circle cx="60" cy="18" r="14" fill="${off}"/>
+        <circle cx="40" cy="42" r="9" fill="${fill(muscleGroup === "Shoulders")}"/>
+        <circle cx="80" cy="42" r="9" fill="${fill(muscleGroup === "Shoulders")}"/>
+        <rect x="40" y="38" width="40" height="34" rx="6" fill="${fill(muscleGroup === "Chest")}" ${outline}/>
+        <rect x="42" y="74" width="36" height="34" rx="6" fill="${fill(muscleGroup === "Core")}" ${outline}/>
+        <rect x="18" y="42" width="14" height="60" rx="6" fill="${fill(muscleGroup === "Arms")}"/>
+        <rect x="88" y="42" width="14" height="60" rx="6" fill="${fill(muscleGroup === "Arms")}"/>
+        <rect x="44" y="110" width="14" height="70" rx="6" fill="${fill(muscleGroup === "Legs")}"/>
+        <rect x="62" y="110" width="14" height="70" rx="6" fill="${fill(muscleGroup === "Legs")}"/>
+      </svg>
+      <div style="text-align:center;color:var(--text-muted);font-size:11px;margin-top:4px;">${escapeHtml(muscleGroup)}${muscleGroup === "Back" ? " (outlined — upper back/lats)" : ""}</div>`;
+  }
+
+  function openExerciseGuideModal(exId) {
+    const ex = library.find(e => e.id === exId);
+    if (!ex) return;
+    const guide = EXERCISE_GUIDES[ex.name.trim().toLowerCase()];
+    const visual = getExerciseVisual(ex);
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-guide-backdrop">
+        <div class="wt-modal">
+          <h2>${escapeHtml(ex.name)}</h2>
+          ${renderExerciseDrawing(visual.ek)}
+          ${renderMuscleMap(visual.primary, visual.secondary)}
+          <div class="wt-settings-title" style="margin-top:16px;">How To</div>
+          ${guide ? `<ol style="margin:8px 0 0;padding-left:20px;color:var(--text);font-size:14px;line-height:1.6;">
+            ${guide.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+          </ol>` : `<div class="wt-settings-sub">No built-in guide for this one yet.</div>`}
+          ${renderVideo(ex.videoUrl)}
+          <div class="wt-form" style="margin-top:16px;">
+            <div>
+              <label>Video Tutorial URL (optional — you add this)</label>
+              <input type="text" id="wt-guide-video" value="${escapeHtml(ex.videoUrl || "")}" placeholder="https://youtube.com/...">
+            </div>
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-guide-close">Close</button>
+            <button class="wt-btn wt-btn-primary" id="wt-guide-save">Save Video Link</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-guide-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-guide-backdrop") closeModal();
+    });
+    document.getElementById("wt-guide-close").addEventListener("click", closeModal);
+    document.getElementById("wt-guide-save").addEventListener("click", async () => {
+      ex.videoUrl = document.getElementById("wt-guide-video").value.trim();
+      await saveLibrary();
+      showToast("Video link saved");
+      render();
+      openExerciseGuideModal(ex.id);
+    });
+  }
+
+  function groupLibraryForDisplay(list) {
+    const groups = {};
+    list.forEach(e => {
+      const g = e.muscleGroup && MUSCLE_GROUPS.includes(e.muscleGroup) ? e.muscleGroup : "Other";
+      (groups[g] = groups[g] || []).push(e);
+    });
+    const names = Object.keys(groups).filter(g => g !== "Other").sort();
+    if (groups["Other"]) names.push("Other");
+    return names.map(group => ({
+      group,
+      exercises: groups[group].slice().sort((a, b) => a.name.localeCompare(b.name))
+    }));
+  }
+
+  let library = [];
+  let sessions = [];
+  let templates = [];
+  let active = null; // in-progress session
+  let profile = null; // { name }
+  let currentView = "workout";
+  let editingExerciseId = null; // for edit modal
+  let lastBarWeight = 45; // remembered across plate calculator opens
+
+  const $view = document.getElementById("wt-view");
+  const $datestr = document.getElementById("wt-datestr");
+
+  function fmtDate(d) {
+    return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ":" + String(s).padStart(2, "0");
+  }
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  // ---------- storage ----------
+  async function loadAll() {
+    try {
+      const lib = await window.storage.get("exercise-library");
+      library = lib ? JSON.parse(lib.value) : DEFAULT_LIBRARY.slice();
+    } catch (e) { library = DEFAULT_LIBRARY.slice(); }
+
+    try {
+      const s = await window.storage.get("workout-sessions");
+      sessions = s ? JSON.parse(s.value) : [];
+    } catch (e) { sessions = []; }
+
+    try {
+      const t = await window.storage.get("workout-templates");
+      templates = t ? JSON.parse(t.value) : [];
+    } catch (e) { templates = []; }
+
+    try {
+      const a = await window.storage.get("active-session");
+      active = a ? JSON.parse(a.value) : null;
+    } catch (e) { active = null; }
+
+    try {
+      const p = await window.storage.get("profile");
+      profile = p ? JSON.parse(p.value) : null;
+    } catch (e) { profile = null; }
+  }
+
+  async function saveLibrary() {
+    try { await window.storage.set("exercise-library", JSON.stringify(library)); }
+    catch (e) { console.error("save library failed", e); showToast("⚠ Save failed — see Settings"); }
+  }
+  async function saveSessions() {
+    try { await window.storage.set("workout-sessions", JSON.stringify(sessions)); }
+    catch (e) { console.error("save sessions failed", e); showToast("⚠ Save failed — see Settings"); }
+  }
+  async function saveTemplates() {
+    try { await window.storage.set("workout-templates", JSON.stringify(templates)); }
+    catch (e) { console.error("save templates failed", e); showToast("⚠ Save failed — see Settings"); }
+  }
+  async function saveActive() {
+    try {
+      if (active) await window.storage.set("active-session", JSON.stringify(active));
+      else await window.storage.delete("active-session");
+    } catch (e) { console.error("save active failed", e); showToast("⚠ Save failed — see Settings"); }
+  }
+  async function saveProfile() {
+    try { await window.storage.set("profile", JSON.stringify(profile)); }
+    catch (e) { console.error("save profile failed", e); showToast("⚠ Save failed — see Settings"); }
+  }
+
+  function showToast(msg) {
+    const t = document.createElement("div");
+    t.className = "wt-toast";
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 1800);
+  }
+
+  // ---------- rendering shell ----------
+  function setNav() {
+    document.querySelectorAll(".wt-navbtn").forEach(b => {
+      b.classList.toggle("active", b.dataset.view === currentView);
+    });
+    const titles = { workout: "Session", exercises: "Exercises", history: "History", progress: "Progress", settings: "Settings" };
+    document.querySelector(".wt-topbar h1").textContent = titles[currentView];
+    if (currentView === "settings") {
+      $datestr.textContent = profile && profile.name ? profile.name + "'s tracker" : "";
+    } else {
+      $datestr.textContent = currentView === "workout" && active
+        ? fmtDate(new Date(active.date))
+        : fmtDate(new Date());
+    }
+  }
+
+  function render() {
+    setNav();
+    if (currentView === "workout") renderWorkout();
+    else if (currentView === "exercises") renderExercises();
+    else if (currentView === "history") renderHistory();
+    else if (currentView === "progress") renderProgress();
+    else renderSettings();
+    document.getElementById("wt-fab")?.classList.toggle("wt-hidden", currentView !== "exercises");
+    renderRestBar();
+    syncWakeLock();
+  }
+
+  // Keep the screen on while a workout is open (where the browser supports it).
+  let wakeLock = null, wakeLockPending = false;
+  async function syncWakeLock() {
+    if (!("wakeLock" in navigator)) return;
+    const want = !!active && document.visibilityState === "visible";
+    try {
+      if (want && !wakeLock && !wakeLockPending) {
+        wakeLockPending = true;
+        const lock = await navigator.wakeLock.request("screen");
+        wakeLockPending = false;
+        if (!active) { lock.release(); return; }
+        wakeLock = lock;
+        lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+      } else if (!want && wakeLock) {
+        const lock = wakeLock; wakeLock = null;
+        await lock.release();
+      }
+    } catch (e) { wakeLockPending = false; }
+  }
+  document.addEventListener("visibilitychange", syncWakeLock);
+
+  document.querySelectorAll(".wt-navbtn").forEach(b => {
+    b.addEventListener("click", () => { currentView = b.dataset.view; render(); });
+  });
+
+  // ---------- WORKOUT VIEW ----------
+  function renderWorkout() {
+    if (!active) {
+      let html = `
+        <div class="wt-empty">
+          <div class="wt-empty-title">No workout in progress</div>
+          Start one, add exercises from your library, and log sets as you go. A rest timer comes up after each set you log.
+        </div>
+        <button class="wt-btn wt-btn-primary wt-btn-block" id="wt-start-btn">Start Empty Workout</button>
+      `;
+      if (templates.length) {
+        html += `<div class="wt-settings-title" style="margin:22px 0 8px;">Templates</div>`;
+        templates.forEach(t => {
+          html += `<div class="wt-lib-card">
+            <div class="wt-lib-head">
+              <div>
+                <div class="wt-lib-name">${escapeHtml(t.name)}</div>
+                <div class="wt-lib-meta">${t.exerciseIds.length} exercise${t.exerciseIds.length === 1 ? "" : "s"}</div>
+              </div>
+              <div class="wt-lib-actions">
+                <button class="wt-btn wt-btn-primary wt-btn-sm" data-start-tpl="${t.id}">Start</button>
+                <button class="wt-iconbtn" data-edit-tpl="${t.id}">✎</button>
+                <button class="wt-iconbtn" data-del-tpl="${t.id}">✕</button>
+              </div>
+            </div>
+          </div>`;
+        });
+      }
+      html += `<button class="wt-btn wt-btn-ghost wt-btn-block" id="wt-new-tpl-btn" style="margin-top:8px;">+ New Template</button>`;
+      $view.innerHTML = html;
+      document.getElementById("wt-start-btn").addEventListener("click", startWorkout);
+      document.getElementById("wt-new-tpl-btn").addEventListener("click", () => openTemplateModal(null));
+      document.querySelectorAll("[data-start-tpl]").forEach(b => {
+        b.addEventListener("click", () => startWorkoutFromTemplate(b.dataset.startTpl));
+      });
+      document.querySelectorAll("[data-edit-tpl]").forEach(b => {
+        b.addEventListener("click", () => {
+          const tpl = templates.find(t => t.id === b.dataset.editTpl);
+          if (tpl) openTemplateModal(tpl);
+        });
+      });
+      document.querySelectorAll("[data-del-tpl]").forEach(b => {
+        b.addEventListener("click", () => {
+          const tpl = templates.find(t => t.id === b.dataset.delTpl);
+          if (!confirm(`Delete the "${tpl ? tpl.name : "this"}" template?`)) return;
+          templates = templates.filter(t => t.id !== b.dataset.delTpl);
+          saveTemplates(); render();
+        });
+      });
+      return;
+    }
+
+    const usedIds = new Set(active.exercises.map(e => e.libId));
+    const available = library.filter(e => !usedIds.has(e.id));
+
+    let html = `<div class="wt-addex-row">
+      <select id="wt-add-select">
+        <option value="">${available.length ? "Add exercise…" : "All exercises added"}</option>
+        ${groupLibraryForDisplay(available).map(({ group, exercises }) => `
+          <optgroup label="${escapeHtml(group)}">
+            ${exercises.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join("")}
+          </optgroup>
+        `).join("")}
+      </select>
+    </div>`;
+    if (templates.length) {
+      html += `<div class="wt-addex-row">
+        <select id="wt-add-tpl-select">
+          <option value="">+ Add exercises from a template…</option>
+          ${templates.map(t => `<option value="${t.id}">${escapeHtml(t.name)} (${t.exerciseIds.length})</option>`).join("")}
+        </select>
+      </div>`;
+    }
+
+    active.exercises.forEach((ex, exIdx) => {
+      const allDone = ex.sets.every(s => s.done);
+      const lastPerf = getLastPerformance(ex.libId, ex.name) || [];
+      const lastTag = (v, unit) => v != null && v !== "" ? ` <span class="wt-last">last ${escapeHtml(String(v))}${unit}</span>` : "";
+      html += `<div class="wt-card ${allDone ? "wt-done" : ""}">
+        <div class="wt-card-head">
+          <div>
+            <div class="wt-ex-name">${escapeHtml(ex.name)}</div>
+            <div class="wt-ex-target">${ex.sets.filter(s => !s.isWarmup).length} sets · target ${ex.mode === "cardio" ? `${ex.targetDurationMin}min/${ex.targetDistanceMi}mi` : `${ex.targetReps} reps${ex.usesWeight && ex.targetWeight ? " · " + ex.targetWeight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s</div>
+          </div>
+          <div class="wt-ex-actions">
+            ${ex.mode !== "cardio" && ex.usesWeight ? `<button class="wt-iconbtn" data-plate-ex="${exIdx}" title="Plate calculator" aria-label="Plate calculator">🏋</button>` : ""}
+            ${ex.mode !== "cardio" ? `<button class="wt-iconbtn ${ex.sets.some(s => s.isWarmup) ? "wt-iconbtn-active" : ""}" data-toggle-warmup="${exIdx}" title="Toggle warm-up set" aria-label="Toggle warm-up set">W</button>` : ""}
+            <button class="wt-iconbtn" data-ex-menu="${exIdx}" title="More" aria-label="More options">⋯</button>
+          </div>
+        </div>`;
+
+      let workingSetNum = 0;
+      ex.sets.forEach((s, setIdx) => {
+        const isNext = !s.done && ex.sets.slice(0, setIdx).every(p => p.done);
+        if (!s.isWarmup) workingSetNum++;
+        const lp = s.isWarmup ? null : lastPerf[workingSetNum - 1] || null;
+        html += `<div class="wt-setrow ${s.done ? "wt-set-done" : ""} ${isNext ? "wt-set-next" : ""} ${s.isWarmup ? "wt-set-warmup" : ""}">
+          <div class="wt-setnum">${s.done ? (s.isPR ? "🏆" : "✓") : (s.isWarmup ? "W" : workingSetNum)}</div>
+          ${ex.mode === "cardio" ? `
+          <div class="wt-field">
+            <label>Min${lp ? lastTag(lp.durationMin, "") : ""}</label>
+            <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="durationMin"
+              value="${s.durationMin}" ${s.done ? "disabled" : ""}>
+          </div>
+          <div class="wt-field">
+            <label>Miles${lp ? lastTag(lp.distanceMi, "") : ""}</label>
+            <input type="number" inputmode="decimal" step="0.01" data-ex="${exIdx}" data-set="${setIdx}" data-field="distanceMi"
+              value="${s.distanceMi}" ${s.done ? "disabled" : ""}>
+          </div>` : `
+          <div class="wt-field">
+            <label>Reps${lp ? lastTag(lp.reps, "") : ""}</label>
+            <input type="number" inputmode="numeric" data-ex="${exIdx}" data-set="${setIdx}" data-field="reps"
+              value="${s.reps}" ${s.done ? "disabled" : ""}>
+          </div>
+          ${ex.usesWeight ? `<div class="wt-field">
+            <label>Lbs${lp ? lastTag(lp.weight, "") : ""}</label>
+            <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight"
+              value="${s.weight}" ${s.done ? "disabled" : ""}>
+          </div>` : ""}`}
+          <button class="wt-logbtn" data-log="${exIdx}:${setIdx}" ${s.done || !isNext ? "disabled" : ""}>${s.done ? "✓" : "OK"}</button>
+        </div>`;
+        if (restState && restState.exIdx === exIdx && restState.afterSetIdx === setIdx) {
+          html += renderInlineTimer();
+        }
+      });
+      html += `<div class="wt-set-tools">
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" data-add-set="${exIdx}">+ Add Set</button>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" data-remove-last-set="${exIdx}" ${ex.sets.some(x => !x.done) && ex.sets.length > 1 ? "" : "disabled"}>− Remove Set</button>
+      </div>`;
+      html += `</div>`;
+    });
+
+    if (active.exercises.length) {
+      const sourceTpl = active.templateId ? templates.find(t => t.id === active.templateId) : null;
+      html += `<div class="wt-finishbar" style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${sourceTpl ? `<button class="wt-btn wt-btn-primary" id="wt-update-tpl-btn" style="flex:1 1 100%;">Update “${escapeHtml(sourceTpl.name)}” Template</button>` : ""}
+        <button class="wt-btn wt-btn-ghost" id="wt-save-tpl-btn" style="flex:1;">Save as Template</button>
+        <button class="wt-btn wt-btn-danger" id="wt-finish-btn" style="flex:1;">Finish Workout</button>
+      </div>`;
+    }
+    html += `<button class="wt-btn wt-btn-ghost wt-btn-block wt-cancel-btn" id="wt-cancel-workout-btn">Cancel Workout</button>`;
+
+    $view.innerHTML = html;
+
+    document.getElementById("wt-add-select")?.addEventListener("change", (e) => {
+      if (e.target.value) addExerciseToSession(e.target.value);
+    });
+    document.getElementById("wt-add-tpl-select")?.addEventListener("change", (e) => {
+      if (e.target.value) addTemplateToSession(e.target.value);
+    });
+    document.getElementById("wt-save-tpl-btn")?.addEventListener("click", () => {
+      openTemplateModal({ id: null, name: "", exerciseIds: active.exercises.map(e => e.libId) });
+    });
+    document.getElementById("wt-update-tpl-btn")?.addEventListener("click", () => {
+      const tpl = templates.find(t => t.id === active.templateId);
+      if (!tpl) return;
+      const exerciseIds = active.exercises.map(e => e.libId).filter(Boolean);
+      if (!confirm(`Replace the exercises in "${tpl.name}" with the ${exerciseIds.length} in this workout?`)) return;
+      tpl.exerciseIds = exerciseIds;
+      saveTemplates();
+      showToast(`"${tpl.name}" template updated`);
+      render();
+    });
+    document.querySelectorAll("[data-plate-ex]").forEach(b => {
+      b.addEventListener("click", () => {
+        const ex = active.exercises[parseInt(b.dataset.plateEx)];
+        openPlateCalcModal(ex.targetWeight || 0);
+      });
+    });
+    document.querySelectorAll("[data-ex-menu]").forEach(b => {
+      b.addEventListener("click", () => openExerciseMenu(parseInt(b.dataset.exMenu)));
+    });
+    document.querySelectorAll("[data-remove-last-set]").forEach(b => {
+      b.addEventListener("click", () => {
+        const exIdx = parseInt(b.dataset.removeLastSet);
+        const sets = active.exercises[exIdx].sets;
+        for (let j = sets.length - 1; j >= 0; j--) {
+          if (!sets[j].done) { removeSetFromExercise(exIdx, j); return; }
+        }
+      });
+    });
+    document.querySelectorAll("[data-move-ex]").forEach(b => {
+      b.addEventListener("click", () => {
+        const [exIdx, dir] = b.dataset.moveEx.split(":").map(Number);
+        moveExercise(exIdx, dir);
+      });
+    });
+    document.querySelectorAll("[data-edit-session-ex]").forEach(b => {
+      b.addEventListener("click", () => openSessionExerciseEditModal(parseInt(b.dataset.editSessionEx)));
+    });
+    document.querySelectorAll("[data-guide-session]").forEach(b => {
+      b.addEventListener("click", () => openExerciseGuideModal(b.dataset.guideSession));
+    });
+    document.querySelectorAll("[data-add-set]").forEach(b => {
+      b.addEventListener("click", () => addSetToExercise(parseInt(b.dataset.addSet)));
+    });
+    document.querySelectorAll("[data-toggle-warmup]").forEach(b => {
+      b.addEventListener("click", () => toggleWarmupSet(parseInt(b.dataset.toggleWarmup)));
+    });
+    document.querySelectorAll("[data-remove-set]").forEach(b => {
+      b.addEventListener("click", () => {
+        const [exIdx, setIdx] = b.dataset.removeSet.split(":").map(Number);
+        removeSetFromExercise(exIdx, setIdx);
+      });
+    });
+    document.querySelectorAll("input[data-ex]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const exIdx = parseInt(inp.dataset.ex), setIdx = parseInt(inp.dataset.set), field = inp.dataset.field;
+        const ex = active.exercises[exIdx];
+        const oldVal = ex.sets[setIdx][field];
+        const newVal = parseFloat(inp.value) || 0;
+        ex.sets[setIdx][field] = newVal;
+        // Auto-fill forward: later not-yet-logged sets that still match the old value follow along.
+        // The moment a later set has its own different value, it's considered manually set and stops following.
+        for (let j = setIdx + 1; j < ex.sets.length; j++) {
+          if (ex.sets[j].done) continue;
+          if (ex.sets[j][field] !== oldVal) break;
+          ex.sets[j][field] = newVal;
+          const sib = document.querySelector(`input[data-ex="${exIdx}"][data-set="${j}"][data-field="${field}"]`);
+          if (sib) sib.value = newVal;
+        }
+      });
+    });
+    document.querySelectorAll("[data-log]").forEach(b => {
+      b.addEventListener("click", () => {
+        const [exIdx, setIdx] = b.dataset.log.split(":").map(Number);
+        logSet(exIdx, setIdx);
+      });
+    });
+    document.getElementById("wt-finish-btn")?.addEventListener("click", () => {
+      const hasLogged = active.exercises.some(e => e.sets.some(s => s.done));
+      const msg = hasLogged ? "Finish and save this workout?" : "Finish this workout? No sets are logged, so nothing will be saved.";
+      if (confirm(msg)) finishWorkout();
+    });
+    document.getElementById("wt-cancel-workout-btn")?.addEventListener("click", () => {
+      const logged = active.exercises.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0);
+      const msg = logged
+        ? `Cancel this workout? The ${logged} set${logged === 1 ? "" : "s"} you logged won't be saved.`
+        : "Cancel this workout?";
+      if (confirm(msg)) cancelWorkout();
+    });
+
+    document.getElementById("wt-inline-timer-start")?.addEventListener("click", startRest);
+    document.getElementById("wt-inline-timer-skip")?.addEventListener("click", finishRest);
+    document.getElementById("wt-inline-timer-add15")?.addEventListener("click", () => addRestSeconds(15));
+    document.getElementById("wt-inline-timer-secs")?.addEventListener("input", (e) => {
+      if (!restState) return;
+      const v = parseInt(e.target.value) || 0;
+      restState.remaining = v;
+      restState.totalSeconds = v;
+    });
+  }
+
+  // ---------- ELAPSED SESSION TIMER (top of screen, runs across all tabs) ----------
+  const MAX_SESSION_MIN = 120; // sessions never count past this unless the duration is edited manually in History
+  let elapsedInterval = null;
+  function startElapsedTimer() {
+    clearInterval(elapsedInterval);
+    function tick() {
+      const el = document.getElementById("wt-elapsed-timer");
+      if (!active) { if (el) el.textContent = ""; clearInterval(elapsedInterval); return; }
+      const rawSecs = Math.max(0, Math.floor((Date.now() - new Date(active.date)) / 1000));
+      const capped = rawSecs >= MAX_SESSION_MIN * 60;
+      const secs = capped ? MAX_SESSION_MIN * 60 : rawSecs;
+      const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+      const txt = h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+      if (el) el.textContent = "⏱ " + txt + (capped ? " (max)" : "");
+    }
+    tick();
+    elapsedInterval = setInterval(tick, 1000);
+  }
+  function stopElapsedTimer() {
+    clearInterval(elapsedInterval);
+    const el = document.getElementById("wt-elapsed-timer");
+    if (el) el.textContent = "";
+  }
+
+  function startWorkout() {
+    active = { id: uid(), date: new Date().toISOString(), exercises: [] };
+    saveActive(); render();
+    startElapsedTimer();
+  }
+
+  function getLastPerformance(libId, name) {
+    // sessions is newest-first, so the first match is the most recent time this was done
+    for (const s of sessions) {
+      const ex = s.exercises.find(e => (e.libId === libId || e.name === name) && e.sets.some(x => x.done && !x.isWarmup));
+      if (ex) return ex.sets.filter(x => x.done && !x.isWarmup);
+    }
+    return null;
+  }
+
+  function buildSessionExercise(lib) {
+    const last = getLastPerformance(lib.id, lib.name);
+    if (lib.mode === "cardio") {
+      const sets = [];
+      for (let i = 0; i < lib.sets; i++) {
+        const prev = last && last[i] && last[i].durationMin != null ? last[i] : null;
+        sets.push({ durationMin: prev ? prev.durationMin : lib.durationMin, distanceMi: prev ? prev.distanceMi : lib.distanceMi, done: false });
+      }
+      return {
+        libId: lib.id, name: lib.name, mode: "cardio",
+        targetDurationMin: lib.durationMin, targetDistanceMi: lib.distanceMi,
+        restSets: lib.restSets, restNext: lib.restNext,
+        sets
+      };
+    }
+    const sets = [];
+    for (let i = 0; i < lib.sets; i++) {
+      const prev = last && last[i];
+      sets.push({ reps: prev ? prev.reps : lib.reps, weight: prev ? prev.weight : lib.weight, done: false });
+    }
+    return {
+      libId: lib.id, name: lib.name, usesWeight: lib.usesWeight,
+      targetReps: lib.reps, targetWeight: lib.weight,
+      restSets: lib.restSets, restNext: lib.restNext,
+      sets
+    };
+  }
+
+  function addExerciseToSession(libId) {
+    const lib = library.find(e => e.id === libId);
+    if (!lib) return;
+    active.exercises.push(buildSessionExercise(lib));
+    saveActive(); render();
+  }
+
+  function removeExerciseFromSession(exIdx) {
+    const ex = active.exercises[exIdx];
+    if (!ex) return;
+    const logged = ex.sets.filter(s => s.done).length;
+    const msg = logged
+      ? `Remove ${ex.name} from this workout? Its ${logged} logged set${logged === 1 ? "" : "s"} will be lost.`
+      : `Remove ${ex.name} from this workout?`;
+    if (!confirm(msg)) return;
+    if (restState && restState.exIdx === exIdx) finishRest();
+    active.exercises.splice(exIdx, 1);
+    saveActive(); render();
+  }
+
+  function openExerciseMenu(exIdx) {
+    const ex = active.exercises[exIdx];
+    if (!ex) return;
+    const root = document.getElementById("wt-modal-root");
+    const last = active.exercises.length - 1;
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-exmenu-backdrop">
+        <div class="wt-modal">
+          <h2>${escapeHtml(ex.name)}</h2>
+          <button class="wt-sheet-btn" data-act="up" ${exIdx === 0 ? "disabled" : ""}><span class="wt-sheet-icon">▲</span>Move up</button>
+          <button class="wt-sheet-btn" data-act="down" ${exIdx === last ? "disabled" : ""}><span class="wt-sheet-icon">▼</span>Move down</button>
+          <button class="wt-sheet-btn" data-act="edit"><span class="wt-sheet-icon">✎</span>Edit rest times</button>
+          <button class="wt-sheet-btn" data-act="guide"><span class="wt-sheet-icon">📖</span>How to / video</button>
+          <button class="wt-sheet-btn wt-danger" data-act="remove"><span class="wt-sheet-icon">✕</span>Remove from workout</button>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost wt-btn-block" data-act="close">Cancel</button>
+          </div>
+        </div>
+      </div>`;
+    const backdrop = document.getElementById("wt-exmenu-backdrop");
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+    backdrop.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+      const act = b.dataset.act;
+      closeModal();
+      if (act === "up") moveExercise(exIdx, -1);
+      else if (act === "down") moveExercise(exIdx, 1);
+      else if (act === "edit") openSessionExerciseEditModal(exIdx);
+      else if (act === "guide") openExerciseGuideModal(ex.libId);
+      else if (act === "remove") removeExerciseFromSession(exIdx);
+    }));
+  }
+
+  function moveExercise(exIdx, dir) {
+    const newIdx = exIdx + dir;
+    if (newIdx < 0 || newIdx >= active.exercises.length) return;
+    const [item] = active.exercises.splice(exIdx, 1);
+    active.exercises.splice(newIdx, 0, item);
+    saveActive(); render();
+  }
+
+  function addSetToExercise(exIdx) {
+    const ex = active.exercises[exIdx];
+    const last = ex.sets[ex.sets.length - 1];
+    if (ex.mode === "cardio") {
+      ex.sets.push({ durationMin: last ? last.durationMin : ex.targetDurationMin, distanceMi: last ? last.distanceMi : ex.targetDistanceMi, done: false });
+    } else {
+      ex.sets.push({ reps: last ? last.reps : ex.targetReps, weight: last ? last.weight : ex.targetWeight, done: false });
+    }
+    saveActive(); render();
+  }
+
+  function removeSetFromExercise(exIdx, setIdx) {
+    const ex = active.exercises[exIdx];
+    if (ex.sets.length <= 1) { showToast("An exercise needs at least one set — remove the exercise instead"); return; }
+    ex.sets.splice(setIdx, 1);
+    saveActive(); render();
+  }
+
+  function toggleWarmupSet(exIdx) {
+    const ex = active.exercises[exIdx];
+    const warmupIdx = ex.sets.findIndex(s => s.isWarmup);
+    if (warmupIdx > -1) {
+      if (ex.sets[warmupIdx].done) { showToast("Warm-up set already logged — remove it manually if you need to"); return; }
+      ex.sets.splice(warmupIdx, 1);
+    } else {
+      const warmupWeight = ex.usesWeight ? Math.round(((ex.targetWeight || 0) * 0.5) / 5) * 5 : 0;
+      ex.sets.unshift({ reps: ex.targetReps, weight: warmupWeight, done: false, isWarmup: true });
+    }
+    saveActive(); render();
+  }
+
+  function openSessionExerciseEditModal(exIdx) {
+    const ex = active.exercises[exIdx];
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-sessex-backdrop">
+        <div class="wt-modal">
+          <h2>${escapeHtml(ex.name)}</h2>
+          <div class="wt-settings-sub" style="margin-bottom:10px;">Applies to this exercise for the rest of today's session.</div>
+          <div class="wt-form-row">
+            <div>
+              <label>Rest between sets (sec)</label>
+              <input type="number" id="wt-sessex-restsets" value="${ex.restSets}">
+            </div>
+            <div>
+              <label>Rest before next exercise (sec)</label>
+              <input type="number" id="wt-sessex-restnext" value="${ex.restNext}">
+            </div>
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-sessex-cancel">Cancel</button>
+            <button class="wt-btn wt-btn-primary" id="wt-sessex-save">Save</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-sessex-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-sessex-backdrop") closeModal();
+    });
+    document.getElementById("wt-sessex-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-sessex-save").addEventListener("click", () => {
+      ex.restSets = parseInt(document.getElementById("wt-sessex-restsets").value) || 0;
+      ex.restNext = parseInt(document.getElementById("wt-sessex-restnext").value) || 0;
+      saveActive();
+      closeModal();
+      showToast("Rest times updated");
+      render();
+    });
+  }
+
+  function addTemplateToSession(tplId) {
+    const tpl = templates.find(t => t.id === tplId);
+    if (!tpl) return;
+    let added = 0;
+    tpl.exerciseIds.forEach(libId => {
+      const lib = library.find(e => e.id === libId);
+      if (lib) { active.exercises.push(buildSessionExercise(lib)); added++; }
+    });
+    saveActive();
+    showToast(added ? `Added ${added} exercise${added === 1 ? "" : "s"} from "${tpl.name}"` : "That template has no exercises");
+    render();
+  }
+
+  function startWorkoutFromTemplate(tplId) {
+    const tpl = templates.find(t => t.id === tplId);
+    if (!tpl) return;
+    active = { id: uid(), date: new Date().toISOString(), exercises: [], templateId: tpl.id };
+    tpl.exerciseIds.forEach(libId => {
+      const lib = library.find(e => e.id === libId);
+      if (lib) active.exercises.push(buildSessionExercise(lib));
+    });
+    saveActive(); render();
+    startElapsedTimer();
+  }
+
+  function bestValueForExercise(name, usesWeight, excludeExIdx, excludeSetIdx) {
+    let best = 0;
+    function scan(exList, isActive) {
+      exList.forEach((e, exI) => {
+        if (e.name !== name) return;
+        e.sets.forEach((s, setI) => {
+          if (isActive && exI === excludeExIdx && setI === excludeSetIdx) return;
+          if (!s.done || s.isWarmup) return;
+          const val = usesWeight ? (s.weight || 0) : (s.reps || 0);
+          if (val > best) best = val;
+        });
+      });
+    }
+    sessions.forEach(s => scan(s.exercises, false));
+    if (active) scan(active.exercises, true);
+    return best;
+  }
+
+  function logSet(exIdx, setIdx) {
+    const ex = active.exercises[exIdx];
+    const set = ex.sets[setIdx];
+    let isPR = false, newVal = 0;
+    if (ex.mode !== "cardio" && !set.isWarmup) {
+      const priorBest = bestValueForExercise(ex.name, ex.usesWeight, exIdx, setIdx);
+      newVal = ex.usesWeight ? (set.weight || 0) : (set.reps || 0);
+      isPR = newVal > 0 && newVal > priorBest;
+    }
+    set.done = true;
+    if (isPR) set.isPR = true;
+    saveActive();
+    if (isPR) showToast(`🏆 New PR — ${ex.usesWeight ? newVal + " lb" : newVal + " reps"} on ${ex.name}`);
+
+    const isLastSet = setIdx === ex.sets.length - 1;
+    const hasIncompleteAfter = active.exercises.slice(exIdx + 1).some(e => e.sets.some(s => !s.done));
+    const hasMoreSetsThisEx = ex.sets.some(s => !s.done);
+
+    clearInterval(restInterval);
+    if (hasMoreSetsThisEx && ex.restSets > 0) {
+      restState = {
+        exIdx, afterSetIdx: setIdx, kind: "between",
+        totalSeconds: ex.restSets, remaining: ex.restSets, running: false,
+        nextLabel: `Next: ${ex.name}, set ${ex.sets.findIndex(s => !s.done) + 1}`
+      };
+    } else if (isLastSet && hasIncompleteAfter && ex.restNext > 0) {
+      const nextEx = active.exercises.slice(exIdx + 1).find(e => e.sets.some(s => !s.done));
+      restState = {
+        exIdx, afterSetIdx: setIdx, kind: "next-exercise",
+        totalSeconds: ex.restNext, remaining: ex.restNext, running: false,
+        nextLabel: nextEx ? `Next: ${nextEx.name}` : ""
+      };
+    } else {
+      restState = null;
+    }
+    render();
+  }
+
+  async function cancelWorkout() {
+    clearInterval(restInterval);
+    restState = null;
+    active = null;
+    await saveActive();
+    stopElapsedTimer();
+    render();
+    showToast("Workout cancelled");
+  }
+
+  async function finishWorkout() {
+    clearInterval(restInterval);
+    restState = null;
+    const hasLogged = active.exercises.some(e => e.sets.some(s => s.done));
+    if (hasLogged) {
+      active.finishedAt = new Date().toISOString();
+      sessions.unshift(active);
+      await saveSessions();
+    }
+    active = null;
+    await saveActive();
+    stopElapsedTimer();
+    render();
+  }
+
+  function sessionStats(s) {
+    let totalWeight = 0, totalSets = 0, cardioMin = 0, cardioMi = 0;
+    s.exercises.forEach(e => {
+      e.sets.forEach(set => {
+        if (!set.done || set.isWarmup) return;
+        if (e.mode === "cardio") {
+          cardioMin += set.durationMin || 0;
+          cardioMi += set.distanceMi || 0;
+        } else {
+          totalSets++;
+          if (e.usesWeight) totalWeight += (set.reps || 0) * (set.weight || 0);
+          else if (profile && profile.bodyweight) totalWeight += (set.reps || 0) * profile.bodyweight;
+        }
+      });
+    });
+    let durationMin = null;
+    if (s.durationOverride > 0) {
+      durationMin = Math.round(s.durationOverride);
+    } else if (s.finishedAt) {
+      const raw = Math.max(1, Math.round((new Date(s.finishedAt) - new Date(s.date)) / 60000));
+      durationMin = Math.min(raw, MAX_SESSION_MIN);
+    }
+    return { totalWeight, totalSets, durationMin, cardioMin, cardioMi };
+  }
+
+  // ---------- REST TIMER (inline) ----------
+  let restState = null; // { exIdx, afterSetIdx, kind, totalSeconds, remaining, running, endTime, nextLabel }
+  let restInterval = null;
+
+  function renderInlineTimer() {
+    if (!restState) return "";
+    const label = restState.kind === "between" ? "REST BETWEEN SETS" : "REST BEFORE NEXT EXERCISE";
+    if (!restState.running) {
+      return `<div class="wt-inline-timer">
+        <div class="wt-inline-timer-label">${label}</div>
+        <div class="wt-inline-timer-row">
+          <input type="number" id="wt-inline-timer-secs" class="wt-inline-timer-secs" value="${restState.remaining}">
+          <span style="color:var(--text-muted);font-size:12px;">sec</span>
+          <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-inline-timer-start">Start</button>
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-inline-timer-skip">Skip</button>
+        </div>
+        ${restState.nextLabel ? `<div class="wt-inline-timer-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
+      </div>`;
+    }
+    return "";
+    return `<div class="wt-inline-timer">
+      <div class="wt-inline-timer-label">${label}</div>
+      <div class="wt-inline-timer-count" id="wt-inline-timer-num">${fmtTime(restState.remaining)}</div>
+      ${restState.nextLabel ? `<div class="wt-inline-timer-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
+      <div class="wt-inline-timer-actions">
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-inline-timer-add15">+15s</button>
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-inline-timer-skip">Skip</button>
+      </div>
+    </div>`;
+  }
+
+  function startRest() {
+    if (!restState) return;
+    restState.running = true;
+    restState.endTime = Date.now() + restState.remaining * 1000;
+    render();
+    clearInterval(restInterval);
+    restInterval = setInterval(() => {
+      if (!restState || !restState.running) { clearInterval(restInterval); return; }
+      const remaining = Math.max(0, Math.round((restState.endTime - Date.now()) / 1000));
+      restState.remaining = remaining;
+      const numEl = document.getElementById("wt-inline-timer-num");
+      if (numEl) numEl.textContent = fmtTime(remaining);
+      const barNum = document.getElementById("wt-restbar-num");
+      if (barNum) barNum.textContent = fmtTime(remaining);
+      if (remaining <= 0) {
+        clearInterval(restInterval);
+        beep();
+        if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+        finishRest();
+      }
+    }, 250);
+  }
+
+  function addRestSeconds(sec) {
+    if (!restState) return;
+    restState.remaining += sec;
+    if (restState.running) restState.endTime += sec * 1000;
+    render();
+  }
+
+  function renderRestBar() {
+    const bar = document.getElementById("wt-restbar");
+    if (!bar) return;
+    const show = !!(restState && restState.running);
+    bar.classList.toggle("wt-hidden", !show);
+    document.body.classList.toggle("wt-resting", show);
+    if (!show) { bar.innerHTML = ""; return; }
+    const label = restState.kind === "between" ? "Rest between sets" : "Rest before next exercise";
+    bar.innerHTML = `
+      <div class="wt-restbar-info">
+        <div class="wt-restbar-label">${label}</div>
+        <div class="wt-restbar-count" id="wt-restbar-num">${fmtTime(restState.remaining)}</div>
+        ${restState.nextLabel ? `<div class="wt-restbar-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
+      </div>
+      <button class="wt-btn wt-btn-ghost" data-rest="add15">+15s</button>
+      <button class="wt-btn wt-btn-primary" data-rest="skip">Skip</button>`;
+  }
+  document.getElementById("wt-restbar")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rest]");
+    if (!b) return;
+    if (b.dataset.rest === "add15") addRestSeconds(15);
+    else finishRest();
+  });
+
+  function finishRest() {
+    clearInterval(restInterval);
+    restState = null;
+    render();
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  }
+
+  // ---------- EXERCISES VIEW ----------
+  function renderExercises() {
+    let html = `<button class="wt-btn wt-btn-primary wt-btn-block" id="wt-new-ex-btn" style="margin-bottom:10px;">+ New Exercise</button>
+    <button class="wt-ai-btn" id="wt-ai-open-btn">✨ Generate Routine with AI</button>`;
+    if (!library.length) {
+      html += `<div class="wt-empty"><div class="wt-empty-title">No exercises yet</div>Tap New Exercise to add one, or generate a routine with AI.</div>`;
+    } else {
+      groupLibraryForDisplay(library).forEach(({ group, exercises }) => {
+        html += `<div class="wt-settings-title" style="margin:18px 0 8px;">${escapeHtml(group)}</div>`;
+        exercises.forEach(ex => {
+          const unavailable = ex.available === false;
+          html += `<div class="wt-lib-card" ${unavailable ? 'style="opacity:.55;"' : ""}>
+            <div class="wt-lib-head">
+              <div>
+                <div class="wt-lib-name">${escapeHtml(ex.name)}${ex.day ? `<span class="wt-daybadge">${escapeHtml(ex.day)}</span>` : ""}</div>
+                <div class="wt-lib-meta">${ex.mode === "cardio" ? `${ex.sets} × ${ex.durationMin}min/${ex.distanceMi}mi` : `${ex.sets} × ${ex.reps}${ex.usesWeight ? " @ " + ex.weight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s${unavailable ? " · not at my gym" : ""}</div>
+              </div>
+              <div class="wt-lib-actions">
+                <button class="wt-iconbtn" data-avail="${ex.id}" title="${unavailable ? "Not at my gym — tap to mark available" : "Available at my gym — tap to mark unavailable"}" ${unavailable ? "" : 'style="color:var(--accent);"'}>${unavailable ? "⊘" : "✓"}</button>
+                <button class="wt-iconbtn" data-guide="${ex.id}" title="How to / video">📖</button>
+                <button class="wt-iconbtn" data-edit="${ex.id}">✎</button>
+                <button class="wt-iconbtn" data-del="${ex.id}">✕</button>
+              </div>
+            </div>
+          </div>`;
+        });
+      });
+    }
+    $view.innerHTML = html;
+    document.getElementById("wt-ai-open-btn").addEventListener("click", openAiTrainerModal);
+    document.querySelectorAll("[data-avail]").forEach(b => b.addEventListener("click", () => {
+      const ex = library.find(e => e.id === b.dataset.avail);
+      if (!ex) return;
+      ex.available = ex.available === false;
+      saveLibrary(); render();
+    }));
+    document.querySelectorAll("[data-guide]").forEach(b => b.addEventListener("click", () => openExerciseGuideModal(b.dataset.guide)));
+    document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openExerciseModal(b.dataset.edit)));
+    document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => deleteExercise(b.dataset.del)));
+
+    document.getElementById("wt-new-ex-btn").addEventListener("click", () => openExerciseModal(null));
+  }
+
+  function deleteExercise(id) {
+    const ex = library.find(e => e.id === id);
+    if (!confirm(`Delete ${ex ? ex.name : "this exercise"} from your library? Past workouts keep their history.`)) return;
+    library = library.filter(e => e.id !== id);
+    saveLibrary(); render();
+  }
+
+  function openExerciseModal(id) {
+    editingExerciseId = id;
+    const ex = id ? library.find(e => e.id === id) : {
+      name: "", usesWeight: true, sets: 3, reps: 10, weight: 0, durationMin: 20, distanceMi: 1,
+      restSets: 75, restNext: 60, day: "", muscleGroup: "Other", mode: "strength", category: "main"
+    };
+    const mode = ex.mode || "strength";
+    const category = ex.category || "main";
+    const dayOptions = ["", "Push", "Pull", "Legs", "Cardio"];
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-modal-backdrop">
+        <div class="wt-modal">
+          <h2>${id ? "Edit Exercise" : "New Exercise"}</h2>
+          <div class="wt-form">
+            <div>
+              <label>Name</label>
+              <input type="text" id="wt-f-name" value="${escapeHtml(ex.name)}" placeholder="e.g. Leg Press">
+            </div>
+            <div class="wt-form-row">
+              <div>
+                <label>Day (optional)</label>
+                <select id="wt-f-day">
+                  ${dayOptions.map(d => `<option value="${d}" ${ex.day === d ? "selected" : ""}>${d || "Any"}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label>Muscle Group</label>
+                <select id="wt-f-musclegroup">
+                  ${MUSCLE_GROUPS.map(g => `<option value="${g}" ${(ex.muscleGroup || "Other") === g ? "selected" : ""}>${g}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="wt-form-row">
+              <div>
+                <label>Type</label>
+                <select id="wt-f-mode">
+                  <option value="strength" ${mode === "strength" ? "selected" : ""}>Strength (sets/reps/weight)</option>
+                  <option value="cardio" ${mode === "cardio" ? "selected" : ""}>Cardio / Time+Distance</option>
+                </select>
+              </div>
+              <div>
+                <label>Category</label>
+                <select id="wt-f-category">
+                  <option value="warmup" ${category === "warmup" ? "selected" : ""}>Warm-up</option>
+                  <option value="main" ${category === "main" ? "selected" : ""}>Main</option>
+                  <option value="cooldown" ${category === "cooldown" ? "selected" : ""}>Cool-down / Stretch</option>
+                </select>
+              </div>
+            </div>
+            <div class="wt-toggle-row">
+              <span>Available at my gym</span>
+              <div class="wt-switch ${ex.available === false ? "" : "on"}" id="wt-f-available"></div>
+            </div>
+            <div class="wt-toggle-row ${mode === "cardio" ? "wt-hidden" : ""}" id="wt-f-usesweight-row">
+              <span>Uses weight</span>
+              <div class="wt-switch ${ex.usesWeight ? "on" : ""}" id="wt-f-usesweight"></div>
+            </div>
+            <div class="wt-form-row">
+              <div>
+                <label>Sets</label>
+                <input type="number" id="wt-f-sets" value="${ex.sets}">
+              </div>
+              <div id="wt-f-reps-wrap" class="${mode === "cardio" ? "wt-hidden" : ""}">
+                <label>Reps</label>
+                <input type="number" id="wt-f-reps" value="${ex.reps || 10}">
+              </div>
+              <div id="wt-f-weight-wrap" class="${mode === "cardio" ? "wt-hidden" : ""}">
+                <label>Weight (lb)</label>
+                <input type="number" id="wt-f-weight" value="${ex.weight || 0}">
+              </div>
+              <div id="wt-f-duration-wrap" class="${mode === "strength" ? "wt-hidden" : ""}">
+                <label>Duration (min)</label>
+                <input type="number" id="wt-f-duration" value="${ex.durationMin || 20}">
+              </div>
+              <div id="wt-f-distance-wrap" class="${mode === "strength" ? "wt-hidden" : ""}">
+                <label>Distance (mi)</label>
+                <input type="number" step="0.1" id="wt-f-distance" value="${ex.distanceMi || 1}">
+              </div>
+            </div>
+            <div class="wt-form-row">
+              <div>
+                <label>Rest between sets (sec)</label>
+                <input type="number" id="wt-f-restsets" value="${ex.restSets}">
+              </div>
+              <div>
+                <label>Rest before next exercise (sec)</label>
+                <input type="number" id="wt-f-restnext" value="${ex.restNext}">
+              </div>
+            </div>
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-modal-cancel">Cancel</button>
+            <button class="wt-btn wt-btn-primary" id="wt-modal-save">Save</button>
+          </div>
+        </div>
+      </div>`;
+
+    const sw = document.getElementById("wt-f-usesweight");
+    sw.addEventListener("click", () => sw.classList.toggle("on"));
+    const availSw = document.getElementById("wt-f-available");
+    availSw.addEventListener("click", () => availSw.classList.toggle("on"));
+
+    document.getElementById("wt-f-mode").addEventListener("change", (e) => {
+      const isCardio = e.target.value === "cardio";
+      document.getElementById("wt-f-usesweight-row").classList.toggle("wt-hidden", isCardio);
+      document.getElementById("wt-f-reps-wrap").classList.toggle("wt-hidden", isCardio);
+      document.getElementById("wt-f-weight-wrap").classList.toggle("wt-hidden", isCardio);
+      document.getElementById("wt-f-duration-wrap").classList.toggle("wt-hidden", !isCardio);
+      document.getElementById("wt-f-distance-wrap").classList.toggle("wt-hidden", !isCardio);
+    });
+
+    document.getElementById("wt-modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-modal-backdrop") closeModal();
+    });
+    document.getElementById("wt-modal-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-modal-save").addEventListener("click", () => {
+      const nameInput = document.getElementById("wt-f-name");
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast("⚠ Give the exercise a name first");
+        nameInput.focus();
+        return;
+      }
+      const exMode = document.getElementById("wt-f-mode").value;
+      const base = {
+        id: id || uid(),
+        name,
+        day: document.getElementById("wt-f-day").value,
+        muscleGroup: document.getElementById("wt-f-musclegroup").value,
+        mode: exMode,
+        category: document.getElementById("wt-f-category").value,
+        sets: parseInt(document.getElementById("wt-f-sets").value) || 1,
+        restSets: parseInt(document.getElementById("wt-f-restsets").value) || 0,
+        restNext: parseInt(document.getElementById("wt-f-restnext").value) || 0
+      };
+      const newEx = exMode === "cardio"
+        ? { ...base, usesWeight: false,
+            durationMin: parseFloat(document.getElementById("wt-f-duration").value) || 0,
+            distanceMi: parseFloat(document.getElementById("wt-f-distance").value) || 0 }
+        : { ...base, usesWeight: sw.classList.contains("on"),
+            reps: parseInt(document.getElementById("wt-f-reps").value) || 1,
+            weight: parseFloat(document.getElementById("wt-f-weight").value) || 0 };
+      newEx.available = availSw.classList.contains("on");
+      if (id) {
+        const idx = library.findIndex(e => e.id === id);
+        library[idx] = { ...library[idx], ...newEx }; // keep fields the form doesn't edit (e.g. videoUrl)
+      } else {
+        library.push(newEx);
+      }
+      saveLibrary();
+      closeModal();
+      render();
+    });
+  }
+
+  // ---------- AI PERSONAL TRAINER ----------
+  // Exercises the AI may pick from: main-category library entries not flagged unavailable.
+  function aiPickableExercises() {
+    return library.filter(e => e.available !== false && (e.category || "main") === "main");
+  }
+
+  function openAiTrainerModal() {
+    const pickable = aiPickableExercises();
+    const excluded = library.filter(e => e.available === false && (e.category || "main") === "main").length;
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-ai-backdrop">
+        <div class="wt-modal">
+          <h2>✨ AI Personal Trainer</h2>
+          <div class="wt-settings-sub" style="margin-bottom:12px;">Builds a routine using only exercises from your library that are marked available at your gym.</div>
+          <div class="wt-settings-sub" style="margin-bottom:12px;color:var(--text);">
+            Picking from <b>${pickable.length}</b> exercise${pickable.length === 1 ? "" : "s"}${excluded ? ` (${excluded} marked unavailable ${excluded === 1 ? "is" : "are"} left out)` : ""}.
+            Use the ✓ button on each card in the Exercises tab to mark what you can't do.
+          </div>
+          <div class="wt-form">
+            <div class="wt-form-row">
+              <div>
+                <label>Goal</label>
+                <select id="wt-ai-goal">
+                  <option value="body recomposition (fat loss + muscle gain)" selected>Recomp</option>
+                  <option value="building muscle">Build Muscle</option>
+                  <option value="losing fat">Lose Fat</option>
+                  <option value="general maintenance">Maintain</option>
+                </select>
+              </div>
+              <div>
+                <label>Days/week</label>
+                <select id="wt-ai-days">
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6" selected>6</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="wt-ai-result"></div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-ai-cancel">Cancel</button>
+            <button class="wt-btn wt-btn-primary" id="wt-ai-generate" ${pickable.length ? "" : "disabled"}>Generate</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-ai-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-ai-backdrop") closeModal();
+    });
+    document.getElementById("wt-ai-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-ai-generate").addEventListener("click", runAiTrainer);
+  }
+
+  async function runAiTrainer() {
+    const goal = document.getElementById("wt-ai-goal").value;
+    const days = document.getElementById("wt-ai-days").value;
+    const resultBox = document.getElementById("wt-ai-result");
+    const genBtn = document.getElementById("wt-ai-generate");
+    const pickable = aiPickableExercises();
+    if (!pickable.length) return;
+
+    genBtn.disabled = true;
+    resultBox.innerHTML = `<div class="wt-spinner"></div><div style="text-align:center;color:var(--text-muted);font-size:13px;">Designing your routine…</div>`;
+
+    const listText = groupLibraryForDisplay(pickable)
+      .map(({ group, exercises }) => `${group}: ${exercises.map(e => e.name).join("; ")}`)
+      .join("\n");
+    const prompt = `You are a strength coach. Goal: ${goal}. Training ${days} days per week using a sensible split for that frequency (e.g. push/pull/legs, upper/lower, or full body depending on frequency).
+Choose ONLY from this list of exercises the user can do at their gym. Do not suggest anything that is not on the list, and copy the names exactly:
+${listText}
+Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly this shape: {"days":[{"name":"Push Day","exercises":["Exact Exercise Name","Another Exact Name"]}]}. Return exactly ${days} days, each with 5-8 exercises, and don't repeat an exercise within a day.`;
+
+    try {
+      const headers = { "Content-Type": "application/json" };
+      // Inside the Claude artifact runtime, no key is needed — the platform injects auth invisibly.
+      // Running standalone (e.g. GitHub Pages), a key saved in Settings is required for this to work.
+      if (profile && profile.anthropicKey) {
+        headers["x-api-key"] = profile.anthropicKey;
+        headers["anthropic-dangerous-direct-browser-access"] = "true";
+      }
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: "claude-sonnet-4-6",
+          max_tokens: 1500,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      if (!response.ok) throw new Error("Request failed (" + response.status + ")");
+      const data = await response.json();
+      const text = (data.content || [])
+        .filter(b => b.type === "text")
+        .map(b => b.text)
+        .join("\n")
+        .replace(/```json|```/g, "")
+        .trim();
+      const parsed = JSON.parse(text);
+      const byName = new Map(pickable.map(e => [e.name.toLowerCase(), e]));
+      let dropped = 0;
+      const plan = (Array.isArray(parsed.days) ? parsed.days : []).map(d => {
+        const exs = [];
+        (Array.isArray(d.exercises) ? d.exercises : []).forEach(n => {
+          const hit = byName.get(String(n).trim().toLowerCase());
+          if (hit && !exs.includes(hit)) exs.push(hit); else dropped++;
+        });
+        return { name: String(d.name || "Day"), exercises: exs };
+      }).filter(d => d.exercises.length);
+      if (!plan.length) throw new Error("No usable exercises came back — try again");
+      renderAiPreview(plan, dropped);
+    } catch (e) {
+      resultBox.innerHTML = `<div class="wt-error-box">Couldn't generate a routine: ${escapeHtml(e.message || "unknown error")}. Try again.</div>`;
+    } finally {
+      genBtn.disabled = false;
+    }
+  }
+
+  // plan: [{ name, exercises: [libraryEntry, ...] }] — every exercise is already in the library and marked available.
+  function renderAiPreview(plan, dropped) {
+    const resultBox = document.getElementById("wt-ai-result");
+    let html = `<div class="wt-settings-sub" style="margin:12px 0 4px;">Pick the days to save as templates:${dropped ? ` <span style="color:var(--text-muted);">(${dropped} suggestion${dropped === 1 ? "" : "s"} not on your list were discarded)</span>` : ""}</div>`;
+    plan.forEach((d, i) => {
+      html += `<label class="wt-ai-preview-item">
+        <input type="checkbox" data-ai-day="${i}" checked>
+        <div>
+          <div class="wt-ai-preview-name">${escapeHtml(d.name)}</div>
+          <div class="wt-ai-preview-meta">${d.exercises.map(e => escapeHtml(e.name)).join(" · ")}</div>
+        </div>
+      </label>`;
+    });
+    html += `<button class="wt-btn wt-btn-primary wt-btn-block" id="wt-ai-add-btn" style="margin-top:14px;">Save Selected as Templates</button>`;
+    resultBox.innerHTML = html;
+    document.getElementById("wt-ai-add-btn").addEventListener("click", () => {
+      let saved = 0;
+      plan.forEach((d, i) => {
+        const cb = document.querySelector(`[data-ai-day="${i}"]`);
+        if (!cb || !cb.checked) return;
+        const name = "AI - " + d.name;
+        const exerciseIds = d.exercises.map(e => e.id);
+        const existing = templates.find(t => t.name === name);
+        if (existing) existing.exerciseIds = exerciseIds;
+        else templates.push({ id: uid(), name, exerciseIds });
+        saved++;
+      });
+      saveTemplates();
+      closeModal();
+      showToast(saved + " template" + (saved === 1 ? "" : "s") + " saved — see the Workout tab");
+      render();
+    });
+  }
+
+  function closeModal() {
+    document.getElementById("wt-modal-root").innerHTML = "";
+    editingExerciseId = null;
+  }
+
+  // ---------- TEMPLATES ----------
+  // existing: null for a brand-new template, or { id, name, exerciseIds } to edit/prefill.
+  // If existing.id is set, saving updates that template in place instead of creating a new one.
+  let tplSelectedOrder = []; // exercise ids in the order they were added — becomes the template's exerciseIds
+  let tplActiveCategory = "main";
+  const TPL_CATEGORY_LABELS = { warmup: "Warm-up", main: "Main", cooldown: "Cool-down / Stretch" };
+
+  function openTemplateModal(existing) {
+    const tplId = existing && existing.id ? existing.id : null;
+    const prefillName = existing && existing.name ? existing.name : "";
+    tplSelectedOrder = existing && existing.exerciseIds ? existing.exerciseIds.slice() : [];
+    tplActiveCategory = "main";
+    renderTemplateModalBody(tplId, prefillName);
+  }
+
+  function renderTemplateModalBody(tplId, currentName) {
+    const root = document.getElementById("wt-modal-root");
+    const catExercises = library.filter(e => (e.category || "main") === tplActiveCategory);
+    const grouped = groupLibraryForDisplay(catExercises);
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-tpl-backdrop">
+        <div class="wt-modal">
+          <h2>${tplId ? "Edit Template" : "Save Template"}</h2>
+          <div class="wt-form">
+            <div>
+              <label>Name</label>
+              <input type="text" id="wt-tpl-name" value="${escapeHtml(currentName)}" placeholder="e.g. Push Day A">
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;margin:14px 0 8px;">
+            ${["warmup", "main", "cooldown"].map(c => `
+              <button class="wt-btn ${tplActiveCategory === c ? "wt-btn-primary" : "wt-btn-ghost"} wt-btn-sm" data-tpl-cat="${c}" style="flex:1;">${TPL_CATEGORY_LABELS[c]}</button>
+            `).join("")}
+          </div>
+          <div class="wt-settings-sub" style="margin-bottom:4px;">${tplSelectedOrder.length} exercise${tplSelectedOrder.length === 1 ? "" : "s"} selected total, across all 3 tabs</div>
+          <div id="wt-tpl-list">
+            ${catExercises.length ? grouped.map(({ group, exercises }) => `
+              <div class="wt-settings-title" style="margin:14px 0 4px;">${escapeHtml(group)}</div>
+              ${exercises.map(e => `
+                <label class="wt-ai-preview-item">
+                  <input type="checkbox" data-tpl-ex="${e.id}" ${tplSelectedOrder.includes(e.id) ? "checked" : ""}>
+                  <div class="wt-ai-preview-name">${escapeHtml(e.name)}</div>
+                </label>
+              `).join("")}
+            `).join("") : `<div class="wt-settings-sub">No ${TPL_CATEGORY_LABELS[tplActiveCategory].toLowerCase()} exercises yet — add some in the Exercises tab and set their Category there.</div>`}
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-tpl-cancel">Cancel</button>
+            <button class="wt-btn wt-btn-primary" id="wt-tpl-save">${tplId ? "Save Changes" : "Save Template"}</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-tpl-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-tpl-backdrop") closeModal();
+    });
+    document.getElementById("wt-tpl-cancel").addEventListener("click", closeModal);
+    document.querySelectorAll("[data-tpl-cat]").forEach(b => {
+      b.addEventListener("click", () => {
+        tplActiveCategory = b.dataset.tplCat;
+        renderTemplateModalBody(tplId, document.getElementById("wt-tpl-name").value);
+      });
+    });
+    document.querySelectorAll("[data-tpl-ex]").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const exId = cb.dataset.tplEx;
+        if (cb.checked) {
+          if (!tplSelectedOrder.includes(exId)) tplSelectedOrder.push(exId);
+        } else {
+          tplSelectedOrder = tplSelectedOrder.filter(x => x !== exId);
+        }
+      });
+    });
+    document.getElementById("wt-tpl-save").addEventListener("click", () => {
+      const nameInput = document.getElementById("wt-tpl-name");
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast("⚠ Give your template a name first");
+        nameInput.focus();
+        return;
+      }
+      if (!tplSelectedOrder.length) {
+        showToast("⚠ Select at least one exercise");
+        return;
+      }
+      const exerciseIds = tplSelectedOrder.slice();
+      if (tplId) {
+        const idx = templates.findIndex(t => t.id === tplId);
+        if (idx > -1) templates[idx] = { id: tplId, name, exerciseIds };
+      } else {
+        const dup = templates.find(t => t.name.trim().toLowerCase() === name.toLowerCase());
+        if (dup) {
+          if (!confirm(`A template named "${dup.name}" already exists. Replace its exercises instead of making a duplicate?`)) return;
+          dup.exerciseIds = exerciseIds;
+          tplId = dup.id;
+        } else {
+          templates.push({ id: uid(), name, exerciseIds });
+        }
+      }
+      saveTemplates();
+      closeModal();
+      showToast(tplId ? "Template updated" : "Template saved");
+      render();
+    });
+  }
+
+  // ---------- PLATE CALCULATOR ----------
+  function calcPlates(target, bar) {
+    let perSide = Math.max(0, (target - bar) / 2);
+    const plateSizes = [45, 35, 25, 10, 5, 2.5];
+    const used = [];
+    plateSizes.forEach(p => {
+      while (perSide >= p - 0.001) { used.push(p); perSide -= p; }
+    });
+    return { used, remainder: perSide };
+  }
+
+  function openPlateCalcModal(prefillTarget) {
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-plate-backdrop">
+        <div class="wt-modal">
+          <h2>🏋 Plate Calculator</h2>
+          <div class="wt-form-row">
+            <div>
+              <label>Bar weight (lb)</label>
+              <input type="number" id="wt-plate-bar" value="${lastBarWeight}">
+            </div>
+            <div>
+              <label>Target weight (lb)</label>
+              <input type="number" id="wt-plate-target" value="${prefillTarget || 0}">
+            </div>
+          </div>
+          <div id="wt-plate-result" style="margin-top:16px;"></div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost wt-btn-block" id="wt-plate-close">Close</button>
+          </div>
+        </div>
+      </div>`;
+    const barInp = document.getElementById("wt-plate-bar");
+    const targetInp = document.getElementById("wt-plate-target");
+    function update() {
+      const bar = parseFloat(barInp.value) || 0;
+      const target = parseFloat(targetInp.value) || 0;
+      lastBarWeight = bar;
+      const resultEl = document.getElementById("wt-plate-result");
+      if (target <= bar) {
+        resultEl.innerHTML = `<div class="wt-settings-sub">Target is at or below the bar — no plates needed.</div>`;
+        return;
+      }
+      const { used, remainder } = calcPlates(target, bar);
+      if (!used.length) {
+        resultEl.innerHTML = `<div class="wt-settings-sub">No plates needed for this weight.</div>`;
+        return;
+      }
+      const total = bar + used.reduce((a, b) => a + b, 0) * 2;
+      resultEl.innerHTML = `
+        <div class="wt-settings-title">Per side</div>
+        <div style="font-size:20px;font-weight:800;margin:6px 0;">${used.join(" · ")} lb</div>
+        <div class="wt-settings-sub">${used.length} plate${used.length === 1 ? "" : "s"} per side + ${bar} lb bar = ${total.toFixed(1)} lb total${remainder > 0.01 ? `<br>⚠ ${remainder.toFixed(1)} lb per side can't be made with standard plates (45/35/25/10/5/2.5)` : ""}</div>
+      `;
+    }
+    barInp.addEventListener("input", update);
+    targetInp.addEventListener("input", update);
+    update();
+    document.getElementById("wt-plate-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-plate-backdrop") closeModal();
+    });
+    document.getElementById("wt-plate-close").addEventListener("click", closeModal);
+  }
+
+  // ---------- HISTORY VIEW ----------
+  let expandedHistoryIds = new Set();
+  let historyViewMode = "list"; // "list" | "calendar"
+  let calendarMonth = new Date(); // which month the calendar is showing
+  let historyDateFilter = null; // "YYYY-MM-DD" set by tapping a calendar day, or null for all
+
+  function localDateKey(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtCompactNum(n) {
+    return n >= 1000 ? (n / 1000).toFixed(1) + "k" : n.toLocaleString();
+  }
+  function historyToggleBarHtml() {
+    return `<div style="display:flex;gap:6px;margin-bottom:14px;">
+      <button class="wt-btn ${historyViewMode === "list" ? "wt-btn-primary" : "wt-btn-ghost"} wt-btn-sm" id="wt-hist-mode-list" style="flex:1;">List</button>
+      <button class="wt-btn ${historyViewMode === "calendar" ? "wt-btn-primary" : "wt-btn-ghost"} wt-btn-sm" id="wt-hist-mode-cal" style="flex:1;">Calendar</button>
+    </div>`;
+  }
+  function wireHistoryToggle() {
+    document.getElementById("wt-hist-mode-list").addEventListener("click", () => { historyViewMode = "list"; render(); });
+    document.getElementById("wt-hist-mode-cal").addEventListener("click", () => { historyViewMode = "calendar"; render(); });
+  }
+
+  function renderHistory() {
+    if (historyViewMode === "calendar") { renderHistoryCalendar(); return; }
+
+    const toggleBar = historyToggleBarHtml();
+    if (!sessions.length) {
+      $view.innerHTML = toggleBar + `<div class="wt-empty"><div class="wt-empty-title">No workouts logged yet</div>Finish a session and it'll show up here.</div>`;
+      wireHistoryToggle();
+      return;
+    }
+    let html = toggleBar;
+    if (historyDateFilter) {
+      html += `<div class="wt-settings-sub" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span>Showing ${historyDateFilter}</span>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-hist-clear-filter">Show All</button>
+      </div>`;
+    }
+    const filtered = historyDateFilter ? sessions.filter(s => localDateKey(new Date(s.date)) === historyDateFilter) : sessions;
+    if (!filtered.length) html += `<div class="wt-empty">No sessions logged on this date.</div>`;
+    filtered.forEach(s => {
+      const d = new Date(s.date);
+      const stats = sessionStats(s);
+      const parts = [];
+      if (stats.totalWeight > 0) parts.push(`${stats.totalWeight.toLocaleString()} lb moved`);
+      if (stats.cardioMi > 0) parts.push(`${stats.cardioMi.toFixed(1)} mi cardio`);
+      else if (stats.cardioMin > 0) parts.push(`${stats.cardioMin} cardio min`);
+      if (stats.durationMin) parts.push(`${stats.durationMin} min`);
+      if (!parts.length) parts.push(`${s.exercises.length} exercise${s.exercises.length === 1 ? "" : "s"}`);
+      const isOpen = expandedHistoryIds.has(s.id);
+      html += `<div class="wt-hist-card" data-hist-toggle="${s.id}" style="cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div class="wt-hist-date">${isOpen ? "▾" : "▸"} ${fmtDate(d)}</div>
+            <div class="wt-hist-sub">${parts.join(" · ")}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="wt-iconbtn" data-hist-duration="${s.id}" title="Edit duration">⏱</button>
+            <button class="wt-iconbtn" data-hist-delete="${s.id}" title="Delete session">✕</button>
+          </div>
+        </div>`;
+      if (isOpen) {
+        s.exercises.forEach(e => {
+          const loggedSets = e.sets.filter(x => x.done);
+          if (!loggedSets.length) return;
+          html += `<div class="wt-hist-ex">
+            <div class="wt-hist-ex-name">${escapeHtml(e.name)}</div>
+            <div class="wt-hist-set">${e.mode === "cardio"
+              ? loggedSets.map(x => `${x.durationMin}min / ${x.distanceMi}mi`).join(" · ")
+              : loggedSets.map(x => (x.isWarmup ? "W: " : "") + (e.usesWeight ? `${x.reps}×${x.weight}lb` : `${x.reps} reps`) + (x.isPR ? " 🏆" : "")).join(" · ")}</div>
+          </div>`;
+        });
+      }
+      html += `</div>`;
+    });
+    $view.innerHTML = html;
+    wireHistoryToggle();
+    document.getElementById("wt-hist-clear-filter")?.addEventListener("click", () => { historyDateFilter = null; render(); });
+    document.querySelectorAll("[data-hist-delete]").forEach(btn => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (!confirm("Delete this workout session? This can't be undone.")) return;
+        const id = btn.dataset.histDelete;
+        sessions = sessions.filter(s => s.id !== id);
+        await saveSessions();
+        showToast("Session deleted");
+        render();
+      });
+    });
+    document.querySelectorAll("[data-hist-duration]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSessionDurationModal(btn.dataset.histDuration);
+      });
+    });
+    document.querySelectorAll("[data-hist-toggle]").forEach(card => {
+      card.addEventListener("click", () => {
+        const id = card.dataset.histToggle;
+        if (expandedHistoryIds.has(id)) expandedHistoryIds.delete(id);
+        else expandedHistoryIds.add(id);
+        render();
+      });
+    });
+  }
+
+  function openSessionDurationModal(sessionId) {
+    const s = sessions.find(x => x.id === sessionId);
+    if (!s) return;
+    const current = sessionStats(s).durationMin || "";
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-dur-backdrop">
+        <div class="wt-modal">
+          <h2>Edit Duration</h2>
+          <div class="wt-settings-sub" style="margin-bottom:12px;">Sessions are capped at ${MAX_SESSION_MIN} min by default. Enter the real length if it was different.</div>
+          <div class="wt-form">
+            <div>
+              <label>Duration (min)</label>
+              <input type="number" inputmode="numeric" min="1" id="wt-dur-input" value="${current}">
+            </div>
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost" id="wt-dur-cancel">Cancel</button>
+            ${s.durationOverride > 0 ? `<button class="wt-btn wt-btn-ghost" id="wt-dur-reset">Reset</button>` : ""}
+            <button class="wt-btn wt-btn-primary" id="wt-dur-save">Save</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-dur-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "wt-dur-backdrop") closeModal();
+    });
+    document.getElementById("wt-dur-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-dur-reset")?.addEventListener("click", async () => {
+      delete s.durationOverride;
+      await saveSessions();
+      closeModal();
+      showToast("Duration reset");
+      render();
+    });
+    document.getElementById("wt-dur-save").addEventListener("click", async () => {
+      const v = parseInt(document.getElementById("wt-dur-input").value);
+      if (!(v > 0) || v > 1440) {
+        showToast("⚠ Enter a duration between 1 and 1440 minutes");
+        return;
+      }
+      s.durationOverride = v;
+      await saveSessions();
+      closeModal();
+      showToast("Duration updated");
+      render();
+    });
+  }
+
+  function renderHistoryCalendar() {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startOffset = new Date(year, month, 1).getDay();
+
+    const byDate = {};
+    sessions.forEach(s => {
+      const key = localDateKey(new Date(s.date));
+      const stats = sessionStats(s);
+      if (!byDate[key]) byDate[key] = { weight: 0, duration: 0, cardioMi: 0 };
+      byDate[key].weight += stats.totalWeight;
+      byDate[key].duration += stats.durationMin || 0;
+      byDate[key].cardioMi += stats.cardioMi;
+    });
+
+    const monthLabel = calendarMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const dow = ["S", "M", "T", "W", "T", "F", "S"];
+
+    let html = historyToggleBarHtml();
+    html += `<div class="wt-cal-nav">
+      <button class="wt-iconbtn" id="wt-cal-prev">‹</button>
+      <div class="wt-cal-nav-title">${monthLabel}</div>
+      <button class="wt-iconbtn" id="wt-cal-next">›</button>
+    </div>
+    <div class="wt-cal-grid">
+      ${dow.map(d => `<div class="wt-cal-dow">${d}</div>`).join("")}
+      ${Array.from({ length: startOffset }).map(() => `<div class="wt-cal-cell wt-cal-empty"></div>`).join("")}
+      ${Array.from({ length: daysInMonth }).map((_, i) => {
+        const dayNum = i + 1;
+        const key = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(dayNum).padStart(2, "0");
+        const data = byDate[key];
+        return `<div class="wt-cal-cell ${data ? "wt-cal-has-data" : ""}" ${data ? `data-cal-date="${key}"` : ""}>
+          <div class="wt-cal-daynum">${dayNum}</div>
+          ${data ? `
+            ${data.weight > 0 ? `<div class="wt-cal-stat">${fmtCompactNum(data.weight)}lb</div>` : ""}
+            ${data.duration > 0 ? `<div class="wt-cal-stat">${data.duration}m</div>` : ""}
+            ${data.cardioMi > 0 ? `<div class="wt-cal-stat">${data.cardioMi.toFixed(1)}mi</div>` : ""}
+          ` : ""}
+        </div>`;
+      }).join("")}
+    </div>`;
+    $view.innerHTML = html;
+    wireHistoryToggle();
+    document.getElementById("wt-cal-prev").addEventListener("click", () => { calendarMonth = new Date(year, month - 1, 1); render(); });
+    document.getElementById("wt-cal-next").addEventListener("click", () => { calendarMonth = new Date(year, month + 1, 1); render(); });
+    document.querySelectorAll("[data-cal-date]").forEach(cell => {
+      cell.addEventListener("click", () => {
+        historyDateFilter = cell.dataset.calDate;
+        historyViewMode = "list";
+        render();
+      });
+    });
+  }
+
+  // ---------- PROGRESS VIEW ----------
+  function svgBarChart(values, labels, opts) {
+    opts = opts || {};
+    const w = 420, h = 140, padL = 34, padB = 20, padT = 10;
+    const max = Math.max(1, ...values);
+    const barW = (w - padL - 10) / values.length;
+    let bars = "";
+    values.forEach((v, i) => {
+      const barH = (v / max) * (h - padT - padB);
+      const x = padL + i * barW + barW * 0.15;
+      const y = h - padB - barH;
+      bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(barW * 0.7).toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${opts.color || '#F2A93B'}"/>`;
+    });
+    const gridLines = [0, 0.5, 1].map(f => {
+      const y = padT + (h - padT - padB) * (1 - f);
+      const val = Math.round(max * f);
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - 6}" y2="${y.toFixed(1)}" stroke="#2A3140" stroke-width="1"/>
+              <text x="2" y="${(y + 3).toFixed(1)}" font-size="9" fill="#8A93A6">${val}</text>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">${gridLines}${bars}</svg>`;
+  }
+
+  function renderProgress() {
+    if (!sessions.length) {
+      $view.innerHTML = `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
+      return;
+    }
+    const recent = sessions.slice(0, 10).slice().reverse(); // oldest to newest, last 10
+    const weights = recent.map(s => sessionStats(s).totalWeight);
+    const durations = recent.map(s => sessionStats(s).durationMin || 0);
+    const dateLabels = recent.map(s => new Date(s.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
+
+    const totalAllTime = sessions.reduce((sum, s) => sum + sessionStats(s).totalWeight, 0);
+    const totalCardioMi = sessions.reduce((sum, s) => sum + sessionStats(s).cardioMi, 0);
+    const totalSessions = sessions.length;
+    const avgDuration = Math.round(
+      sessions.map(s => sessionStats(s).durationMin).filter(Boolean).reduce((a, b) => a + b, 0) /
+      Math.max(1, sessions.map(s => sessionStats(s).durationMin).filter(Boolean).length)
+    );
+
+    let html = `
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">All-Time</div>
+        <div class="wt-settings-sub">
+          ${totalAllTime.toLocaleString()} lb total moved · ${totalSessions} workouts logged · avg ${avgDuration || "—"} min/session${totalCardioMi > 0 ? ` · ${totalCardioMi.toFixed(1)} mi cardio` : ""}
+        </div>
+      </div>
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Weight Moved (Last ${recent.length} Sessions)</div>
+        ${svgBarChart(weights, dateLabels, { color: "#F2A93B" })}
+      </div>
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Workout Duration, Minutes (Last ${recent.length} Sessions)</div>
+        ${svgBarChart(durations, dateLabels, { color: "#4ADE80" })}
+      </div>
+    `;
+
+    // per-exercise progression: pick top logged exercises
+    const exerciseTotals = {};
+    sessions.forEach(s => s.exercises.forEach(e => {
+      const loggedSets = e.sets.filter(x => x.done);
+      if (!loggedSets.length) return;
+      exerciseTotals[e.name] = (exerciseTotals[e.name] || 0) + loggedSets.length;
+    }));
+    const topExercises = Object.entries(exerciseTotals).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+
+    topExercises.forEach(name => {
+      const points = [];
+      sessions.slice().reverse().forEach(s => {
+        s.exercises.forEach(e => {
+          if (e.name !== name) return;
+          const loggedSets = e.sets.filter(x => x.done);
+          if (!loggedSets.length) return;
+          const topWeight = e.usesWeight ? Math.max(...loggedSets.map(x => x.weight || 0)) : null;
+          points.push(topWeight);
+        });
+      });
+      const trimmed = points.slice(-10);
+      if (trimmed.some(v => v > 0)) {
+        html += `<div class="wt-settings-card">
+          <div class="wt-settings-title">${escapeHtml(name)} — Top Set Weight</div>
+          ${svgBarChart(trimmed, [], { color: "#7DA6F2" })}
+        </div>`;
+      }
+    });
+
+    const prs = allPRs();
+    if (prs.length) {
+      html += `<div class="wt-settings-card">
+        <div class="wt-settings-title">🏆 Personal Records</div>
+        ${prs.map(p => `<div class="wt-hist-sub" style="padding:4px 0;">${escapeHtml(p.name)} — <strong style="color:var(--text);">${p.usesWeight ? p.val + " lb" : p.val + " reps"}</strong></div>`).join("")}
+      </div>`;
+    }
+
+    $view.innerHTML = html;
+  }
+
+  function allPRs() {
+    const map = {};
+    function scan(exList) {
+      exList.forEach(e => {
+        if (e.mode === "cardio") return;
+        e.sets.forEach(s => {
+          if (!s.done || s.isWarmup) return;
+          const val = e.usesWeight ? (s.weight || 0) : (s.reps || 0);
+          if (val <= 0) return;
+          if (!map[e.name] || val > map[e.name].val) map[e.name] = { val, usesWeight: e.usesWeight };
+        });
+      });
+    }
+    sessions.forEach(s => scan(s.exercises));
+    if (active) scan(active.exercises);
+    return Object.entries(map).map(([name, v]) => ({ name, val: v.val, usesWeight: v.usesWeight })).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  // ---------- SETTINGS VIEW ----------
+  function renderSettings() {
+    const exportPayload = JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      library, sessions, templates
+    }, null, 2);
+
+    const libBytes = new Blob([JSON.stringify(library)]).size;
+    const sessBytes = new Blob([JSON.stringify(sessions)]).size;
+    const tplBytes = new Blob([JSON.stringify(templates)]).size;
+    const CAP = 5 * 1024 * 1024;
+    const fmtKB = (b) => (b / 1024).toFixed(1) + " KB";
+    const pct = (b) => Math.max(0.1, (b / CAP * 100)).toFixed(2) + "%";
+
+    const sbCfg = getSbConfig();
+    const cloudSyncCard = IS_NATIVE ? "" : (sbClient && sbUser ? `
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Cloud Sync</div>
+        <div class="wt-settings-sub">Signed in as ${escapeHtml(sbUser.email)}. Data syncs to any device you sign into with this account.</div>
+        <div class="wt-settings-row">
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-show-sb-config-btn">Show Connection Info</button>
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-migrate-btn">Push Local Data to Cloud</button>
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-signout-btn">Sign Out</button>
+        </div>
+        <div id="wt-sb-config-display" class="wt-hidden" style="margin-top:10px;">
+          <div class="wt-settings-sub">Copy this on your computer, get it to your other device however's easiest (text yourself, notes app, email), then paste it into that device's Cloud Sync setup fields.</div>
+          <textarea class="wt-textarea" id="wt-sb-config-text" readonly>${sbCfg ? escapeHtml("Project URL: " + sbCfg.url + "\nAnon Key: " + sbCfg.anonKey) : ""}</textarea>
+          <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-copy-sb-config-btn" style="margin-top:8px;">Copy to Clipboard</button>
+        </div>
+      </div>` : `
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Cloud Sync (Supabase)</div>
+        <div class="wt-settings-sub">Set up once to sync data across devices instead of it staying on just this browser. Needs a free Supabase project.</div>
+        <div class="wt-form">
+          <div><label>Project URL</label><input type="text" id="wt-sb-url" placeholder="https://xxxx.supabase.co" value="${sbCfg && sbCfg.url ? escapeHtml(sbCfg.url) : ""}"></div>
+          <div><label>Anon Public Key</label><input type="text" id="wt-sb-key" placeholder="eyJ..." value="${sbCfg && sbCfg.anonKey ? escapeHtml(sbCfg.anonKey) : ""}"></div>
+        </div>
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-sb-enable-btn" style="margin-top:10px;">Enable Cloud Sync</button>
+      </div>`);
+
+    $view.innerHTML = `
+      ${cloudSyncCard}
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Your name</div>
+        <div class="wt-settings-sub">Shown at the top of the app.</div>
+        <input class="wt-form" id="wt-set-name" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:15px;padding:10px 12px;font-family:var(--font);"
+          value="${escapeHtml(profile && profile.name ? profile.name : "")}" placeholder="e.g. Zach">
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-set-name-save" style="margin-top:10px;">Save Name</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Body weight (lb)</div>
+        <div class="wt-settings-sub">Used to estimate weight moved on bodyweight exercises (push-ups, etc.) as reps × body weight. Just for that math — not tracked over time.</div>
+        <input id="wt-set-bodyweight" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:15px;padding:10px 12px;font-family:var(--font);"
+          type="number" value="${profile && profile.bodyweight ? profile.bodyweight : ""}" placeholder="e.g. 180">
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-set-bodyweight-save" style="margin-top:10px;">Save Body Weight</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Storage used</div>
+        <div class="wt-settings-sub">
+          Exercise library: ${fmtKB(libBytes)} of 5 MB limit (${pct(libBytes)})<br>
+          Workout history: ${fmtKB(sessBytes)} of 5 MB limit (${pct(sessBytes)})<br>
+          Templates: ${fmtKB(tplBytes)} of 5 MB limit (${pct(tplBytes)})<br>
+          At this rate you're nowhere close to the cap — years of daily logging typically stays under a few hundred KB.
+        </div>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Add Starter Set (Warm-up / Cool-down)</div>
+        <div class="wt-settings-sub">Adds 30 exercises in one tap: 4 warm-up moves, 4 main gap-fillers, and 22 cool-down/flexibility stretches — the full Mayo Clinic basic-stretches set (Calf, Quad, Hip Flexor, IT Band, Knee-to-Chest, Cross-Body Shoulder, Hamstring, Neck) plus a full-body set covering spine, hips, arms, and back (Cobra, Pigeon Pose, Lat Stretch, Triceps Stretch, Ankle Circles, and more). Skips any name you already have — safe to tap more than once.</div>
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-seed-btn">Add Starter Set</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Create Starter Templates</div>
+        <div class="wt-settings-sub">Builds 14 templates in one tap: Warm-up A/B/C, Push/Pull/Legs A/B, Cardio + Core, Cool-down A/B/C (Full), and a separate "TV Stretch Routine" (23 stretches, full-body, meant to stand alone — not tied to a workout). Matches exercises by name from your library — add the Starter Set above first, or it'll skip whatever it can't find and tell you what's missing.</div>
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-seed-templates-btn">Create Starter Templates</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Update Warm-up / Cool-down Templates</div>
+        <div class="wt-settings-sub">Redesigns Warm-up A/B/C and Cool-down A/B/C in place — each now targets upper-body, lower-body, or general work instead of the original arbitrary 2-3 picks, using the full stretch library. Overwrites those 6 templates' exercise lists (creates them if missing); doesn't touch Push/Pull/Legs or Cardio + Core.</div>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-update-templates-btn">Update Templates</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Rename Day Templates to Weekdays</div>
+        <div class="wt-settings-sub">One-time fix for templates already created with the old Push A/Pull A/Legs A/etc. names — renames them to Monday–Sunday in place (exercises inside are untouched). Safe to tap more than once.</div>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-rename-days-btn">Rename to Weekdays</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Bulk Add Video Links</div>
+        <div class="wt-settings-sub">Paste exercise name + video link, one per line. Works straight from Excel — build two columns (Name, URL), select both, copy, paste in here. Also accepts "Name | URL" or "Name, URL" if typing by hand. Matches by exact exercise name; anything that doesn't match gets reported so you can fix a typo and retry.</div>
+        <textarea class="wt-textarea" id="wt-bulk-video-input" placeholder="Chest Press (Multi Press)	https://youtube.com/...
+Lat Pulldown	https://youtube.com/..."></textarea>
+        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-bulk-video-btn" style="margin-top:10px;">Apply Links</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Normalize to 3×10</div>
+        <div class="wt-settings-sub">Sets every exercise in your library to 3 sets of 10 reps in one tap. Doesn't touch weight, rest times, day, or muscle group — just sets/reps.</div>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-normalize-btn">Set All to 3×10</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Anthropic API Key (for standalone hosting only)</div>
+        <div class="wt-settings-sub">Leave blank inside the Claude app — the AI Trainer already works without one here. Only needed if you're running this app from somewhere outside Claude (e.g. GitHub Pages), where there's no built-in key. If you set one, it's stored only in this browser and sent directly from the page — don't share this link or device while a key is saved here.</div>
+        <input id="wt-set-apikey" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:14px;padding:10px 12px;font-family:var(--font);"
+          type="password" value="${profile && profile.anthropicKey ? profile.anthropicKey : ""}" placeholder="sk-ant-...">
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-set-apikey-save" style="margin-top:10px;">Save Key</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Plate Calculator</div>
+        <div class="wt-settings-sub">Figure out what to load on the bar for any target weight.</div>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-plate-open-btn">Open Calculator</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Back up your data</div>
+        <div class="wt-settings-sub">Copy this text somewhere safe (Notes app, email to yourself). You can paste it back in below to restore.</div>
+        <textarea class="wt-textarea" id="wt-export-box" readonly>${escapeHtml(exportPayload)}</textarea>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-copy-btn" style="margin-top:10px;">Copy to Clipboard</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Restore from backup</div>
+        <div class="wt-settings-sub">Paste a backup you copied earlier, then tap Restore. This replaces your current exercises and history.</div>
+        <textarea class="wt-textarea" id="wt-import-box" placeholder="Paste backup JSON here"></textarea>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-import-btn" style="margin-top:10px;">Restore</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title" style="color:var(--danger);">Reset everything</div>
+        <div class="wt-settings-sub">Deletes your exercises, history, and in-progress workout. Cannot be undone.</div>
+        <button class="wt-btn wt-btn-danger wt-btn-sm" id="wt-reset-btn">Reset All Data</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Credits</div>
+        <div class="wt-settings-sub" style="margin-bottom:0;">Exercise drawings by <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Muscle map shapes from <a href="https://github.com/giavinh79/react-body-highlighter" target="_blank" rel="noopener">react-body-highlighter</a> (MIT).</div>
+      </div>
+    `;
+
+    document.getElementById("wt-plate-open-btn").addEventListener("click", () => openPlateCalcModal(0));
+
+    document.getElementById("wt-show-sb-config-btn")?.addEventListener("click", () => {
+      document.getElementById("wt-sb-config-display").classList.toggle("wt-hidden");
+    });
+    document.getElementById("wt-copy-sb-config-btn")?.addEventListener("click", async () => {
+      const box = document.getElementById("wt-sb-config-text");
+      try { await navigator.clipboard.writeText(box.value); showToast("Copied"); }
+      catch (e) { box.select(); showToast("Select the text above and copy manually"); }
+    });
+    document.getElementById("wt-sb-enable-btn")?.addEventListener("click", () => {
+      const url = document.getElementById("wt-sb-url").value.trim();
+      const anonKey = document.getElementById("wt-sb-key").value.trim();
+      if (!url || !anonKey) { showToast("⚠ Enter both the Project URL and Anon Key"); return; }
+      setSbConfig({ url, anonKey });
+      location.reload();
+    });
+    document.getElementById("wt-migrate-btn")?.addEventListener("click", async () => {
+      const keys = ["exercise-library", "workout-sessions", "workout-templates", "profile"];
+      let migrated = 0;
+      for (const k of keys) {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) { await window.storage.set(k, raw); migrated++; }
+      }
+      showToast(migrated ? `Migrated ${migrated} item(s) to the cloud` : "No local data found on this device to migrate");
+      setTimeout(() => location.reload(), 1200);
+    });
+    document.getElementById("wt-signout-btn")?.addEventListener("click", async () => {
+      if (sbClient) await sbClient.auth.signOut();
+      clearSbConfig();
+      location.reload();
+    });
+
+    document.getElementById("wt-seed-btn").addEventListener("click", async () => {
+      const existingNames = new Set(library.map(e => e.name.trim().toLowerCase()));
+      let added = 0;
+      RECOMMENDED_EXTRA_EXERCISES.forEach(ex => {
+        if (existingNames.has(ex.name.trim().toLowerCase())) return;
+        library.push({ id: uid(), ...ex });
+        added++;
+      });
+      await saveLibrary();
+      showToast(added ? `Added ${added} exercise${added === 1 ? "" : "s"}` : "You already have all of these");
+      render();
+    });
+
+    document.getElementById("wt-seed-templates-btn").addEventListener("click", async () => {
+      const existingTplNames = new Set(templates.map(t => t.name.trim().toLowerCase()));
+      let added = 0;
+      const missingNames = new Set();
+      RECOMMENDED_TEMPLATES.forEach(t => {
+        if (existingTplNames.has(t.name.trim().toLowerCase())) return;
+        const exerciseIds = [];
+        t.exerciseNames.forEach(n => {
+          const match = library.find(e => e.name.trim().toLowerCase() === n.trim().toLowerCase());
+          if (match) exerciseIds.push(match.id); else missingNames.add(n);
+        });
+        if (exerciseIds.length) { templates.push({ id: uid(), name: t.name, exerciseIds }); added++; }
+      });
+      await saveTemplates();
+      if (missingNames.size) {
+        const list = Array.from(missingNames).slice(0, 3).join(", ") + (missingNames.size > 3 ? "…" : "");
+        showToast(`Added ${added} template${added === 1 ? "" : "s"} — missing exercises: ${list}`);
+      } else {
+        showToast(added ? `Added ${added} template${added === 1 ? "" : "s"}` : "You already have all of these");
+      }
+      render();
+    });
+
+    document.getElementById("wt-update-templates-btn").addEventListener("click", async () => {
+      const TEMPLATE_UPDATE_TARGETS = ["Warm-up A", "Warm-up B", "Warm-up C", "Cool-down A", "Cool-down B", "Cool-down C (Full)"];
+      let updated = 0, created = 0;
+      const missingNames = new Set();
+      RECOMMENDED_TEMPLATES.forEach(t => {
+        if (!TEMPLATE_UPDATE_TARGETS.includes(t.name)) return;
+        const exerciseIds = [];
+        t.exerciseNames.forEach(n => {
+          const match = library.find(e => e.name.trim().toLowerCase() === n.trim().toLowerCase());
+          if (match) exerciseIds.push(match.id); else missingNames.add(n);
+        });
+        if (!exerciseIds.length) return;
+        const idx = templates.findIndex(x => x.name.trim().toLowerCase() === t.name.toLowerCase());
+        if (idx > -1) { templates[idx].exerciseIds = exerciseIds; updated++; }
+        else { templates.push({ id: uid(), name: t.name, exerciseIds }); created++; }
+      });
+      await saveTemplates();
+      const missingMsg = missingNames.size ? ` — missing: ${Array.from(missingNames).slice(0, 3).join(", ")}${missingNames.size > 3 ? "…" : ""}` : "";
+      showToast(`Updated ${updated}, created ${created}${missingMsg}`);
+      render();
+    });
+
+    document.getElementById("wt-rename-days-btn").addEventListener("click", async () => {
+      const DAY_RENAME_MAP = {
+        "push a": "Monday", "pull a": "Tuesday", "legs a": "Wednesday", "cardio + core": "Thursday",
+        "push b": "Friday", "pull b": "Saturday", "legs b": "Sunday"
+      };
+      let renamed = 0;
+      templates.forEach(t => {
+        const key = t.name.trim().toLowerCase();
+        if (DAY_RENAME_MAP[key]) { t.name = DAY_RENAME_MAP[key]; renamed++; }
+      });
+      await saveTemplates();
+      showToast(renamed ? `Renamed ${renamed} template${renamed === 1 ? "" : "s"}` : "No old-named templates found to rename");
+      render();
+    });
+
+    document.getElementById("wt-bulk-video-btn").addEventListener("click", async () => {
+      const raw = document.getElementById("wt-bulk-video-input").value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let matched = 0;
+      const unmatched = [];
+      lines.forEach(line => {
+        let parts;
+        if (line.includes("\t")) parts = line.split("\t");
+        else if (line.includes("|")) parts = line.split("|");
+        else parts = line.split(/,(.+)/);
+        if (parts.length < 2) return;
+        const name = (parts[0] || "").trim();
+        const url = (parts[1] || "").trim();
+        if (!name || !url) return;
+        const match = library.find(e => e.name.trim().toLowerCase() === name.toLowerCase());
+        if (match) { match.videoUrl = url; matched++; }
+        else unmatched.push(name);
+      });
+      await saveLibrary();
+      const unmatchedMsg = unmatched.length ? ` — no match: ${unmatched.slice(0, 3).join(", ")}${unmatched.length > 3 ? "…" : ""}` : "";
+      showToast(matched ? `Applied ${matched} link${matched === 1 ? "" : "s"}${unmatchedMsg}` : `No links applied${unmatchedMsg || " — check the format"}`);
+      render();
+    });
+
+    document.getElementById("wt-normalize-btn").addEventListener("click", async () => {
+      if (!library.length) { showToast("No exercises in your library yet"); return; }
+      library.forEach(ex => { ex.sets = 3; ex.reps = 10; });
+      await saveLibrary();
+      showToast("All exercises set to 3×10");
+      render();
+    });
+
+    document.getElementById("wt-set-name-save").addEventListener("click", async () => {
+      const name = document.getElementById("wt-set-name").value.trim();
+      profile = { ...(profile || {}), name };
+      await saveProfile();
+      showToast("Name saved");
+      render();
+    });
+
+    document.getElementById("wt-set-apikey-save").addEventListener("click", async () => {
+      const key = document.getElementById("wt-set-apikey").value.trim();
+      profile = { ...(profile || {}), anthropicKey: key };
+      await saveProfile();
+      showToast(key ? "API key saved" : "API key cleared");
+      render();
+    });
+
+    document.getElementById("wt-set-bodyweight-save").addEventListener("click", async () => {
+      const bw = parseFloat(document.getElementById("wt-set-bodyweight").value) || 0;
+      profile = { ...(profile || {}), bodyweight: bw };
+      await saveProfile();
+      showToast("Body weight saved");
+      render();
+    });
+
+    document.getElementById("wt-copy-btn").addEventListener("click", async () => {
+      const box = document.getElementById("wt-export-box");
+      try {
+        await navigator.clipboard.writeText(box.value);
+        showToast("Copied");
+      } catch (e) {
+        box.select();
+        showToast("Select the text above and copy manually");
+      }
+    });
+
+    document.getElementById("wt-import-btn").addEventListener("click", async () => {
+      const raw = document.getElementById("wt-import-box").value.trim();
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.library) || !Array.isArray(parsed.sessions)) {
+          throw new Error("Missing library or sessions array");
+        }
+        library = parsed.library;
+        sessions = parsed.sessions;
+        templates = Array.isArray(parsed.templates) ? parsed.templates : templates;
+        await saveLibrary();
+        await saveSessions();
+        await saveTemplates();
+        showToast("Data restored");
+        render();
+      } catch (e) {
+        showToast("That didn't look like a valid backup");
+      }
+    });
+
+    document.getElementById("wt-reset-btn").addEventListener("click", async () => {
+      if (!confirm("This deletes all exercises, history, templates, and any in-progress workout. This can't be undone. Continue?")) return;
+      library = [];
+      sessions = [];
+      templates = [];
+      active = null;
+      await saveLibrary();
+      await saveSessions();
+      await saveTemplates();
+      await saveActive();
+      showToast("Everything reset");
+      currentView = "exercises";
+      render();
+    });
+  }
+
+  // ---------- ONBOARDING ----------
+  function maybeShowOnboarding() {
+    if (profile) return;
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-onboard-backdrop">
+        <div class="wt-modal">
+          <h2>Welcome</h2>
+          <div class="wt-settings-sub" style="margin-bottom:14px;">
+            This tracker is yours alone — your data stays separate from anyone else who opens it.
+            What should we call you?
+          </div>
+          <div class="wt-form">
+            <input type="text" id="wt-onboard-name" placeholder="Your name">
+          </div>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-primary wt-btn-block" id="wt-onboard-save">Get Started</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("wt-onboard-save").addEventListener("click", async () => {
+      const name = document.getElementById("wt-onboard-name").value.trim();
+      profile = { name: name || "" };
+      await saveProfile();
+      document.getElementById("wt-modal-root").innerHTML = "";
+      render();
+    });
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement("div");
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  // ---------- CLOUD SYNC AUTH GATE (standalone hosting only) ----------
+  function renderAuthGate(errorMsg) {
+    document.getElementById("wt-root").innerHTML = `
+      <div class="wt-topbar"><h1>Sign In</h1><div class="wt-sub">Cloud Sync</div></div>
+      <div class="wt-main">
+        <div class="wt-settings-sub" style="margin-bottom:14px;">Sign in to sync your data across devices. First time here? Sign up below with any email/password.</div>
+        ${errorMsg ? `<div class="wt-error-box" style="margin-bottom:12px;">${escapeHtml(errorMsg)}</div>` : ""}
+        <div class="wt-form">
+          <div><label>Email</label><input type="email" id="wt-auth-email"></div>
+          <div><label>Password</label><input type="password" id="wt-auth-password"></div>
+        </div>
+        <div class="wt-modal-actions">
+          <button class="wt-btn wt-btn-ghost" id="wt-auth-signup" style="flex:1;">Sign Up</button>
+          <button class="wt-btn wt-btn-primary" id="wt-auth-signin" style="flex:1;">Sign In</button>
+        </div>
+        <button class="wt-btn wt-btn-ghost wt-btn-block" id="wt-auth-cancel" style="margin-top:20px;">Use offline mode on this device instead</button>
+      </div>`;
+    const emailInp = document.getElementById("wt-auth-email");
+    const passInp = document.getElementById("wt-auth-password");
+    document.getElementById("wt-auth-signin").addEventListener("click", async () => {
+      const { error } = await sbClient.auth.signInWithPassword({ email: emailInp.value.trim(), password: passInp.value });
+      if (error) { renderAuthGate(error.message); return; }
+      location.reload();
+    });
+    document.getElementById("wt-auth-signup").addEventListener("click", async () => {
+      const { error } = await sbClient.auth.signUp({ email: emailInp.value.trim(), password: passInp.value });
+      if (error) { renderAuthGate(error.message); return; }
+      showToast("Account created — check email to confirm if required, then sign in");
+      renderAuthGate();
+    });
+    document.getElementById("wt-auth-cancel").addEventListener("click", () => {
+      clearSbConfig();
+      location.reload();
+    });
+  }
+
+  // ---------- init ----------
+  (async function init() {
+    await initStorage();
+    if (sbClient && !sbUser) { renderAuthGate(); return; }
+    $view.innerHTML = `<div class="wt-empty">Loading…</div>`;
+    await loadAll();
+    render();
+    maybeShowOnboarding();
+    if (active) startElapsedTimer();
+  })();
+})();
+</script>
+</body>
+</html>
