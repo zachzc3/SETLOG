@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SETLOG">
 <title>SETLOG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root {
     --bg: #0B0E14;
@@ -598,6 +601,35 @@
     .wt-iconbtn { width: 44px; height: 44px; }
   }
 
+  /* Exercise drawings, muscle map, inline video */
+  .wt-drawing { position: relative; height: 210px; background: #fff; border-radius: 12px; margin-top: 4px; overflow: hidden; }
+  .wt-drawing img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px; box-sizing: border-box; background: #fff; }
+  .wt-drawing img:first-child { animation: wt-pose-a 2.8s ease-in-out infinite; }
+  .wt-drawing img.wt-drawing-b { animation: wt-pose-b 2.8s ease-in-out infinite; }
+  @keyframes wt-pose-a { 0%, 38% { opacity: 1; } 50%, 88% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes wt-pose-b { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-drawing { display: flex; }
+    .wt-drawing img { position: static; width: 50%; animation: none !important; opacity: 1 !important; }
+  }
+  .wt-credit { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px; line-height: 1.4; }
+  .wt-credit a, .wt-settings-sub a { color: inherit; text-decoration: underline; }
+  .wt-mm { display: flex; justify-content: center; gap: 22px; margin-top: 14px; }
+  .wt-mm-side svg { width: 92px; height: 202px; display: block; }
+  .wt-mm-side div { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .wt-mm polygon.wt-mm-off { fill: var(--surface-2); stroke: var(--border); stroke-width: 6; }
+  .wt-mm polygon.wt-mm-base { fill: var(--border); }
+  .wt-mm polygon.wt-mm-on { fill: var(--accent); }
+  .wt-mm polygon.wt-mm-half { fill: var(--accent-dim); }
+  .wt-mm-legend { font-size: 13px; color: var(--text); margin-top: 6px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .wt-mm-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+  .wt-mm-dot.wt-mm-on { background: var(--accent); }
+  .wt-mm-dot.wt-mm-half { background: var(--accent-dim); }
+  .wt-video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; margin-top: 12px; background: #000; }
+  .wt-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .wt-field label .wt-last { color: var(--accent); text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 2px; }
+  .wt-cancel-btn { margin-top: 10px; color: var(--text-muted); }
+
   .wt-hidden { display: none !important; }
 </style>
 </head>
@@ -802,6 +834,150 @@
     "ankle circles": ["Sit or stand, lift one foot slightly off the floor.", "Rotate your ankle slowly in a full circle, both directions.", "Keep the movement controlled, not fast or forced.", "Switch feet."]
   };
 
+  // ---------- EXERCISE PICTURES + MUSCLE MAP ----------
+  // Drawings: Everkinetic (everkinetic.com, Greg Priday), https://github.com/everkinetic/data, CC BY-SA 4.0.
+  //   Files in img/everkinetic/ are unmodified copies. Each exercise has two poses (start and end).
+  // Muscle map shapes: react-body-highlighter, https://github.com/giavinh79/react-body-highlighter
+  //   MIT License, Copyright (c) 2020 GV79. Permission is hereby granted, free of charge, to any person obtaining a copy
+  //   of this software and associated documentation files (the "Software"), to deal in the Software without restriction,
+  //   including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  //   copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following
+  //   conditions: The above copyright notice and this permission notice shall be included in all copies or substantial
+  //   portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+  const EK_TITLES = {"0015": "Upright Cable Row", "0018": "Lateral Dumbbell Raises", "0020": "Back Fly's with Exercise Band", "0024": "Rear Deltoid Row Dumbbell", "0025": "Seated Cable Rows", "0038": "One Arm Dumbbell Shoulder Press", "0042": "Bench Press: Barbell", "0055": "Bench Press: Dumbbell", "0056": "Dumbbell Flys", "0066": "Bench Press: Machine", "0080": "Incline Dumbbell Press", "0087": "Pull Ups", "0093": "Pull Down: Underhand", "0113": "Side Plank", "0115": "Lunges: Dumbbell", "0117": "Lying Leg Curl Machine", "0119": "Seated Leg Curl", "0121": "Lunges: Dumbbell (Walking)", "0122": "Barbell Squat", "0127": "Leg Press", "0142": "Leg Extensions", "0162": "Bench Dips", "0205": "Triceps Pushdown: Cable", "0206": "Triceps Pushdown: Cable (Rope)", "0212": "Standing Biceps Curl with Cable", "0224": "Biceps Curl: Dumbbell", "0227": "Biceps Curl: Dumbbell (Hammer)", "0282": "Standing Calf Raises using Machine", "0288": "Seated Ab Crunch with Cable", "0291": "Crunches"};
+  // First match wins. ek = drawing id, p = main muscles, s = helper muscles.
+  const EXERCISE_VISUAL_RULES = [
+    [/hamstring stretch|forward fold/, null, ["hamstring"], ["lower-back", "calves"]],
+    [/child'?s pose/, null, ["lower-back"], ["upper-back", "gluteal"]],
+    [/knee.to.chest/, null, ["lower-back", "gluteal"], []],
+    [/doorway|chest.*stretch/, null, ["chest"], ["front-deltoids"]],
+    [/figure.?4|pigeon|glute stretch/, null, ["gluteal"], ["lower-back"]],
+    [/downward dog/, null, ["hamstring", "calves"], ["back-deltoids", "upper-back"]],
+    [/spinal twist/, null, ["lower-back", "obliques"], []],
+    [/neck stretch/, null, ["neck", "trapezius"], []],
+    [/butterfly stretch|groin stretch/, null, ["adductor"], []],
+    [/legs up the wall/, null, ["hamstring"], ["calves", "lower-back"]],
+    [/calf stretch|ankle circle/, null, ["calves"], []],
+    [/hip flexor/, null, ["quadriceps"], ["abs"]],
+    [/it band/, null, ["abductors"], []],
+    [/cross.body shoulder|shoulder stretch/, null, ["back-deltoids"], []],
+    [/triceps? stretch/, null, ["triceps"], []],
+    [/cobra/, null, ["abs"], ["lower-back"]],
+    [/lat stretch/, null, ["upper-back"], ["obliques"]],
+    [/cat.?cow|cat stretch/, null, ["lower-back"], ["abs"]],
+    [/quad/, null, ["quadriceps"], []],
+    [/face pull/, null, ["back-deltoids"], ["trapezius", "upper-back"]],
+    [/pull.?down/, "0093", ["upper-back"], ["biceps", "back-deltoids"]],
+    [/pull.?up|chin.?up/, "0087", ["upper-back"], ["biceps"]],
+    [/upright row/, "0015", ["front-deltoids", "trapezius"], ["biceps"]],
+    [/one.arm.*row|(db|dumbbell) row/, "0024", ["upper-back"], ["biceps", "back-deltoids"]],
+    [/(cable|seated|vertical|machine|low) row/, "0025", ["upper-back"], ["biceps", "back-deltoids"]],
+    [/\brow\b/, null, ["upper-back"], ["biceps", "back-deltoids"]],
+    [/pull.?apart|reverse fl|rear delt/, "0020", ["back-deltoids"], ["upper-back", "trapezius"]],
+    [/lateral raise|side raise/, "0018", ["front-deltoids", "back-deltoids"], ["trapezius"]],
+    [/incline.*press/, "0080", ["chest", "front-deltoids"], ["triceps"]],
+    [/chest press|multi press|machine press/, "0066", ["chest"], ["triceps", "front-deltoids"]],
+    [/(db|dumbbell) bench/, "0055", ["chest"], ["triceps", "front-deltoids"]],
+    [/bench press/, "0042", ["chest"], ["triceps", "front-deltoids"]],
+    [/\bfl(y|ies|ye)/, "0056", ["chest"], ["front-deltoids"]],
+    [/shoulder press|overhead press|military press/, "0038", ["front-deltoids"], ["triceps", "trapezius"]],
+    [/rope.*push.?down|push.?down.*rope/, "0206", ["triceps"], []],
+    [/push.?down/, "0205", ["triceps"], []],
+    [/\bdips?\b/, "0162", ["triceps"], ["chest", "front-deltoids"]],
+    [/lying leg curl/, "0117", ["hamstring"], ["calves"]],
+    [/leg curl|hamstring curl/, "0119", ["hamstring"], ["calves"]],
+    [/hammer curl/, "0227", ["biceps", "forearm"], []],
+    [/cable.*curl/, "0212", ["biceps"], ["forearm"]],
+    [/curl/, "0224", ["biceps"], ["forearm"]],
+    [/leg press/, "0127", ["quadriceps", "gluteal"], ["hamstring", "adductor"]],
+    [/leg extension/, "0142", ["quadriceps"], []],
+    [/calf raise/, "0282", ["calves"], []],
+    [/walking lunge/, "0121", ["quadriceps", "gluteal"], ["hamstring", "calves", "adductor"]],
+    [/lunge/, "0115", ["quadriceps", "gluteal"], ["hamstring", "calves", "adductor"]],
+    [/barbell squat|back squat/, "0122", ["quadriceps", "gluteal"], ["hamstring", "lower-back"]],
+    [/squat/, null, ["quadriceps", "gluteal"], ["hamstring", "adductor"]],
+    [/cable crunch/, "0288", ["abs"], ["obliques"]],
+    [/crunch/, "0291", ["abs"], ["obliques"]],
+    [/side plank/, "0113", ["obliques"], ["abs"]],
+    [/plank/, null, ["abs"], ["obliques", "front-deltoids"]],
+    [/russian twist|twist/, null, ["obliques"], ["abs"]],
+    [/slam/, null, ["abs", "upper-back"], ["front-deltoids", "obliques", "triceps"]],
+    [/treadmill|jog|\brun|walk|bike|cycl|elliptical|stair/, null, ["quadriceps", "hamstring", "calves"], ["gluteal"]]
+  ];
+  const MUSCLE_GROUP_FALLBACK = {
+    Chest: [["chest"], ["front-deltoids", "triceps"]],
+    Back: [["upper-back"], ["lower-back", "biceps"]],
+    Shoulders: [["front-deltoids", "back-deltoids"], ["trapezius"]],
+    Arms: [["biceps", "triceps"], ["forearm"]],
+    Legs: [["quadriceps", "hamstring", "gluteal"], ["calves"]],
+    Core: [["abs", "obliques"], ["lower-back"]],
+    Cardio: [["quadriceps", "hamstring", "calves"], ["gluteal"]]
+  };
+  const MUSCLE_LABELS = {
+    "chest": "Chest", "obliques": "Obliques", "abs": "Abs", "biceps": "Biceps", "triceps": "Triceps", "neck": "Neck",
+    "front-deltoids": "Front delts", "back-deltoids": "Rear delts", "abductors": "Outer thighs", "quadriceps": "Quads",
+    "calves": "Calves", "forearm": "Forearms", "trapezius": "Traps", "upper-back": "Lats & upper back",
+    "lower-back": "Lower back", "gluteal": "Glutes", "adductor": "Inner thighs", "hamstring": "Hamstrings"
+  };
+  const BODY_MAP = {"front":[["chest",["518 416 510 551 580 580 678 555 706 473 620 416","298 465 314 555 408 580 482 551 478 420 376 420"]],["obliques",["686 633 673 571 588 596 600 641 604 833 657 788 665 698","339 784 331 718 310 633 322 571 408 592 392 633 392 837"]],["abs",["563 592 580 641 584 780 584 927 563 984 551 1041 514 1078 510 845 506 673 510 571","437 588 486 571 490 673 486 845 482 1073 445 1037 408 914 408 784 412 645"]],["biceps",["167 682 180 714 229 661 290 539 278 494 204 559","714 494 702 547 763 661 816 718 829 690 788 555"]],["triceps",["694 555 694 616 759 727 776 702 755 673","224 694 298 555 298 608 229 731"]],["neck",["555 237 506 335 506 392 616 400 706 449 694 367 633 351 584 306","290 449 302 371 363 351 412 302 445 245 490 339 486 392 380 396"]],["front-deltoids",["784 531 796 478 792 412 759 380 710 363 722 429 714 473","282 473 212 531 200 478 204 408 245 371 286 371 269 433"]],["head",["424 29 400 118 420 196 461 233 498 253 547 224 576 192 592 102 571 24 498 0"]],["abductors",["527 1102 543 1249 600 1102 620 1000 649 943 600 927 567 1045","478 1106 449 1253 420 1159 404 1131 396 1073 380 1024 347 939 396 922 416 992 437 1053"]],["quadriceps",["347 988 371 1082 371 1278 343 1371 310 1327 294 1200 282 1114 294 1008 322 947","633 1057 645 1000 669 947 702 1012 710 1118 682 1331 653 1376 624 1286 620 1114","388 1294 384 1122 412 1184 445 1294 429 1351 400 1461 363 1465 355 1400","596 1457 555 1290 608 1139 612 1302 641 1396 629 1465","327 1384 265 1457 257 1367 257 1273 269 1143 294 1335","718 1131 739 1241 739 1404 727 1457 665 1384 702 1335"]],["knees",["339 1400 347 1433 355 1473 363 1510 351 1567 298 1567 273 1527 273 1473 302 1441","657 1400 722 1478 722 1522 698 1571 649 1567 629 1510"]],["calves",["714 1604 735 1535 767 1612 796 1678 784 1878 796 1955 747 1955","249 1947 278 1649 282 1604 261 1543 249 1576 224 1616 208 1678 220 1882 208 1955","727 1951 698 1592 653 1584 641 1624 641 1653 657 1771","355 1584 359 1624 359 1669 351 1722 351 1767 322 1820 306 1873 269 1947 273 1878 282 1804 286 1755 290 1698 298 1641 302 1588"]],["forearm",["61 886 102 751 147 702 163 743 192 735 45 976 0 1000","845 698 833 735 800 731 951 984 1000 1004 935 894 898 763","776 722 776 776 804 841 853 898 922 1012 947 996","69 1012 135 906 188 841 216 771 212 718 49 988"]]],"back":[["head",["506 0 460 9 409 55 404 128 451 200 557 200 591 136 596 47 557 13"]],["trapezius",["447 217 477 217 472 383 477 647 383 532 353 409 311 366 391 332 438 272","523 217 557 217 566 272 609 328 689 366 647 404 617 532 523 647 532 383"]],["back-deltoids",["294 370 230 391 174 443 183 536 243 494 272 464","711 370 783 396 826 447 817 536 749 489 723 451"]],["upper-back",["311 387 281 489 285 553 340 753 472 711 472 664 366 540 336 413","689 387 719 494 715 562 660 753 528 711 528 664 634 545 664 417"]],["triceps",["268 498 179 557 145 723 166 817 217 638 268 557","736 502 821 557 860 732 834 821 779 630 732 557","268 583 268 685 230 753 191 774 226 655","728 583 770 647 804 774 766 753 728 689"]],["lower-back",["477 728 345 770 353 834 494 1021 468 830","523 728 655 770 647 834 506 1021 532 838"]],["forearm",["864 757 911 834 932 940 1000 1064 962 1043 881 894 843 838","136 757 89 838 68 936 0 1064 38 1043 123 885 157 830","813 796 774 779 791 847 911 1038 932 1089 945 1047","187 796 221 779 209 843 94 1030 68 1085 51 1047"]],["gluteal",["447 996 302 1085 298 1187 315 1260 472 1213 494 1149","553 991 511 1145 523 1209 681 1260 698 1191 694 1085"]],["adductor",["481 1230 447 1230 413 1255 451 1443 485 1357 489 1294","519 1226 557 1234 591 1260 549 1443 519 1362 511 1294"]],["hamstring",["289 1221 311 1294 366 1260 353 1353 345 1502 294 1583 289 1468 277 1413 272 1315","715 1217 694 1289 638 1260 655 1366 664 1502 711 1583 715 1477 728 1421 736 1319","387 1255 443 1460 404 1668 362 1528 370 1353","617 1255 634 1362 643 1532 600 1668 562 1464"]],["knees",["345 1532 311 1591 336 1664 374 1626","664 1536 630 1630 668 1664 694 1591"]],["calves",["294 1604 285 1672 247 1796 238 1928 255 1970 285 1932 298 1800 319 1711 319 1668","374 1651 353 1677 332 1719 311 1804 302 1919 340 2000 387 1906 391 1689","630 1651 613 1685 617 1906 664 1996 706 1919 689 1796 668 1702","706 1604 723 1685 757 1791 766 1928 745 1966 723 1936 706 1796 681 1681"]],["left-soleus",["285 1957 302 1957 336 2017 306 2200 285 2136 268 1983"]],["right-soleus",["698 1957 719 1957 736 1983 719 2132 702 2196 672 2021"]]]};
+
+  function getExerciseVisual(ex) {
+    const name = (ex.name || "").toLowerCase();
+    for (const [re, ek, p, s] of EXERCISE_VISUAL_RULES) {
+      if (re.test(name)) return { ek, primary: p, secondary: s };
+    }
+    const fb = MUSCLE_GROUP_FALLBACK[ex.muscleGroup];
+    return { ek: null, primary: fb ? fb[0] : [], secondary: fb ? fb[1] : [] };
+  }
+
+  function renderExerciseDrawing(ekId) {
+    if (!ekId) return "";
+    const src = (pose) => `img/everkinetic/${ekId}-${pose}.svg`;
+    return `<div class="wt-drawing" role="img" aria-label="Drawing of ${escapeHtml(EK_TITLES[ekId] || "the exercise")}: start and end positions">
+        <img src="${src("relaxation")}" alt="" loading="lazy">
+        <img src="${src("tension")}" alt="" loading="lazy" class="wt-drawing-b">
+      </div>
+      <div class="wt-credit">Shown: ${escapeHtml(EK_TITLES[ekId] || "")}. Drawing by <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</div>`;
+  }
+
+  function renderMuscleMap(primary, secondary) {
+    const pri = new Set(primary), sec = new Set(secondary);
+    const side = (key, label) => {
+      const polys = BODY_MAP[key].map(([m, pts]) => {
+        const name = (m === "left-soleus" || m === "right-soleus") ? "calves" : m;
+        const cls = pri.has(name) ? "wt-mm-on" : sec.has(name) ? "wt-mm-half" : (m === "head" || m === "knees") ? "wt-mm-base" : "wt-mm-off";
+        return pts.map(p => `<polygon points="${p}" class="${cls}"/>`).join("");
+      }).join("");
+      return `<div class="wt-mm-side"><svg viewBox="0 0 1000 2200" aria-hidden="true">${polys}</svg><div>${label}</div></div>`;
+    };
+    const names = (list) => list.map(m => MUSCLE_LABELS[m] || m).join(", ");
+    return `<div class="wt-mm">${side("front", "Front")}${side("back", "Back")}</div>
+      ${primary.length ? `<div class="wt-mm-legend"><span class="wt-mm-dot wt-mm-on"></span>Main: ${escapeHtml(names(primary))}</div>` : ""}
+      ${secondary.length ? `<div class="wt-mm-legend"><span class="wt-mm-dot wt-mm-half"></span>Helping: ${escapeHtml(names(secondary))}</div>` : ""}`;
+  }
+
+  function youtubeId(url) {
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^www\.|^m\./, "");
+      let id = null;
+      if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+      else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+        if (u.pathname === "/watch") id = u.searchParams.get("v");
+        else { const m = u.pathname.match(/^\/(shorts|embed|live)\/([^/]+)/); if (m) id = m[2]; }
+      }
+      return id && /^[\w-]{11}$/.test(id) ? id : null;
+    } catch (e) { return null; }
+  }
+
+  function renderVideo(url) {
+    if (!url) return "";
+    const id = youtubeId(url);
+    const link = `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="wt-btn wt-btn-ghost wt-btn-block" style="margin-top:8px;text-decoration:none;text-align:center;display:block;">${id ? "Open in YouTube" : "▶ Open Video"}</a>`;
+    if (!id) return link;
+    return `<div class="wt-video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0" title="Exercise video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${link}`;
+  }
+
   function renderMuscleDiagram(muscleGroup) {
     const on = "var(--accent)", off = "var(--border)";
     const outline = muscleGroup === "Back" ? `stroke="${on}" stroke-width="3"` : "";
@@ -824,23 +1000,25 @@
     const ex = library.find(e => e.id === exId);
     if (!ex) return;
     const guide = EXERCISE_GUIDES[ex.name.trim().toLowerCase()];
+    const visual = getExerciseVisual(ex);
     const root = document.getElementById("wt-modal-root");
     root.innerHTML = `
       <div class="wt-modal-backdrop" id="wt-guide-backdrop">
         <div class="wt-modal">
           <h2>${escapeHtml(ex.name)}</h2>
-          ${renderMuscleDiagram(ex.muscleGroup || "Other")}
+          ${renderExerciseDrawing(visual.ek)}
+          ${renderMuscleMap(visual.primary, visual.secondary)}
           <div class="wt-settings-title" style="margin-top:16px;">How To</div>
           ${guide ? `<ol style="margin:8px 0 0;padding-left:20px;color:var(--text);font-size:14px;line-height:1.6;">
             ${guide.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
           </ol>` : `<div class="wt-settings-sub">No built-in guide for this one yet.</div>`}
+          ${renderVideo(ex.videoUrl)}
           <div class="wt-form" style="margin-top:16px;">
             <div>
               <label>Video Tutorial URL (optional — you add this)</label>
               <input type="text" id="wt-guide-video" value="${escapeHtml(ex.videoUrl || "")}" placeholder="https://youtube.com/...">
             </div>
           </div>
-          ${ex.videoUrl ? `<a href="${escapeHtml(ex.videoUrl)}" target="_blank" rel="noopener" class="wt-btn wt-btn-ghost wt-btn-block" style="margin-top:10px;text-decoration:none;text-align:center;display:block;box-sizing:border-box;">▶ Open Video</a>` : ""}
           <div class="wt-modal-actions">
             <button class="wt-btn wt-btn-ghost" id="wt-guide-close">Close</button>
             <button class="wt-btn wt-btn-primary" id="wt-guide-save">Save Video Link</button>
@@ -855,8 +1033,8 @@
       ex.videoUrl = document.getElementById("wt-guide-video").value.trim();
       await saveLibrary();
       showToast("Video link saved");
-      closeModal();
       render();
+      openExerciseGuideModal(ex.id);
     });
   }
 
@@ -982,7 +1160,29 @@
     else renderSettings();
     document.getElementById("wt-fab")?.classList.toggle("wt-hidden", currentView !== "exercises");
     renderRestBar();
+    syncWakeLock();
   }
+
+  // Keep the screen on while a workout is open (where the browser supports it).
+  let wakeLock = null, wakeLockPending = false;
+  async function syncWakeLock() {
+    if (!("wakeLock" in navigator)) return;
+    const want = !!active && document.visibilityState === "visible";
+    try {
+      if (want && !wakeLock && !wakeLockPending) {
+        wakeLockPending = true;
+        const lock = await navigator.wakeLock.request("screen");
+        wakeLockPending = false;
+        if (!active) { lock.release(); return; }
+        wakeLock = lock;
+        lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+      } else if (!want && wakeLock) {
+        const lock = wakeLock; wakeLock = null;
+        await lock.release();
+      }
+    } catch (e) { wakeLockPending = false; }
+  }
+  document.addEventListener("visibilitychange", syncWakeLock);
 
   document.querySelectorAll(".wt-navbtn").forEach(b => {
     b.addEventListener("click", () => { currentView = b.dataset.view; render(); });
@@ -1064,6 +1264,8 @@
 
     active.exercises.forEach((ex, exIdx) => {
       const allDone = ex.sets.every(s => s.done);
+      const lastPerf = getLastPerformance(ex.libId, ex.name) || [];
+      const lastTag = (v, unit) => v != null && v !== "" ? ` <span class="wt-last">last ${escapeHtml(String(v))}${unit}</span>` : "";
       html += `<div class="wt-card ${allDone ? "wt-done" : ""}">
         <div class="wt-card-head">
           <div>
@@ -1081,26 +1283,27 @@
       ex.sets.forEach((s, setIdx) => {
         const isNext = !s.done && ex.sets.slice(0, setIdx).every(p => p.done);
         if (!s.isWarmup) workingSetNum++;
+        const lp = s.isWarmup ? null : lastPerf[workingSetNum - 1] || null;
         html += `<div class="wt-setrow ${s.done ? "wt-set-done" : ""} ${isNext ? "wt-set-next" : ""} ${s.isWarmup ? "wt-set-warmup" : ""}">
           <div class="wt-setnum">${s.done ? (s.isPR ? "🏆" : "✓") : (s.isWarmup ? "W" : workingSetNum)}</div>
           ${ex.mode === "cardio" ? `
           <div class="wt-field">
-            <label>Min</label>
+            <label>Min${lp ? lastTag(lp.durationMin, "") : ""}</label>
             <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="durationMin"
               value="${s.durationMin}" ${s.done ? "disabled" : ""}>
           </div>
           <div class="wt-field">
-            <label>Miles</label>
+            <label>Miles${lp ? lastTag(lp.distanceMi, "") : ""}</label>
             <input type="number" inputmode="decimal" step="0.01" data-ex="${exIdx}" data-set="${setIdx}" data-field="distanceMi"
               value="${s.distanceMi}" ${s.done ? "disabled" : ""}>
           </div>` : `
           <div class="wt-field">
-            <label>Reps</label>
+            <label>Reps${lp ? lastTag(lp.reps, "") : ""}</label>
             <input type="number" inputmode="numeric" data-ex="${exIdx}" data-set="${setIdx}" data-field="reps"
               value="${s.reps}" ${s.done ? "disabled" : ""}>
           </div>
           ${ex.usesWeight ? `<div class="wt-field">
-            <label>Lbs</label>
+            <label>Lbs${lp ? lastTag(lp.weight, "") : ""}</label>
             <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight"
               value="${s.weight}" ${s.done ? "disabled" : ""}>
           </div>` : ""}`}
@@ -1125,6 +1328,7 @@
         <button class="wt-btn wt-btn-danger" id="wt-finish-btn" style="flex:1;">Finish Workout</button>
       </div>`;
     }
+    html += `<button class="wt-btn wt-btn-ghost wt-btn-block wt-cancel-btn" id="wt-cancel-workout-btn">Cancel Workout</button>`;
 
     $view.innerHTML = html;
 
@@ -1217,6 +1421,13 @@
       const hasLogged = active.exercises.some(e => e.sets.some(s => s.done));
       const msg = hasLogged ? "Finish and save this workout?" : "Finish this workout? No sets are logged, so nothing will be saved.";
       if (confirm(msg)) finishWorkout();
+    });
+    document.getElementById("wt-cancel-workout-btn")?.addEventListener("click", () => {
+      const logged = active.exercises.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0);
+      const msg = logged
+        ? `Cancel this workout? The ${logged} set${logged === 1 ? "" : "s"} you logged won't be saved.`
+        : "Cancel this workout?";
+      if (confirm(msg)) cancelWorkout();
     });
 
     document.getElementById("wt-inline-timer-start")?.addEventListener("click", startRest);
@@ -1505,6 +1716,16 @@
       restState = null;
     }
     render();
+  }
+
+  async function cancelWorkout() {
+    clearInterval(restInterval);
+    restState = null;
+    active = null;
+    await saveActive();
+    stopElapsedTimer();
+    render();
+    showToast("Workout cancelled");
   }
 
   async function finishWorkout() {
@@ -2650,6 +2871,11 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         <div class="wt-settings-title" style="color:var(--danger);">Reset everything</div>
         <div class="wt-settings-sub">Deletes your exercises, history, and in-progress workout. Cannot be undone.</div>
         <button class="wt-btn wt-btn-danger wt-btn-sm" id="wt-reset-btn">Reset All Data</button>
+      </div>
+
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">Credits</div>
+        <div class="wt-settings-sub" style="margin-bottom:0;">Exercise drawings by <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Muscle map shapes from <a href="https://github.com/giavinh79/react-body-highlighter" target="_blank" rel="noopener">react-body-highlighter</a> (MIT).</div>
       </div>
     `;
 
