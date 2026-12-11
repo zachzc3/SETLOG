@@ -22,3 +22,8 @@ Just open `Workout_Tracker.html` in a browser — no build step, no dependencies
 - [`Workout_App_Technical_Reference.md`](Workout_App_Technical_Reference.md) — architecture, data schemas, feature internals
 
 Personal project — not affiliated with or a replacement recommendation against any commercial fitness app.
+
+## Credits
+
+- Exercise drawings: [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0 (files in `img/everkinetic/`).
+- Muscle map shapes: [react-body-highlighter](https://github.com/giavinh79/react-body-highlighter), MIT License, Copyright (c) 2020 GV79.
