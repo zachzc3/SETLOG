@@ -1,3 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SETLOG">
+<title>SETLOG</title>
 <style>
   :root {
     --bg: #0B0E14;
@@ -510,22 +521,102 @@
     margin-top: 10px;
   }
 
+  /* ===== beta: phone cleanup ===== */
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-text-size-adjust: 100%; }
+  body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  button { touch-action: manipulation; }
+  button:disabled { cursor: default; }
+
+  .wt-topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--bg);
+    padding: calc(14px + env(safe-area-inset-top)) 20px 10px;
+  }
+  .wt-title-row { display: flex; align-items: center; gap: 8px; }
+  .wt-beta-tag {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--info); border: 1px solid var(--info); border-radius: 6px; padding: 2px 6px;
+  }
+  .wt-main { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); }
+  body.wt-resting .wt-main { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+
+  /* bottom nav: icons + taller targets */
+  .wt-bottomnav { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+  .wt-navbtn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-height: 58px; padding: 6px 2px; font-size: 10.5px; letter-spacing: 0.04em;
+  }
+  .wt-navbtn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* log button: only the next set is orange, logged sets are green, later sets are grey */
+  .wt-logbtn:disabled { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+  .wt-setrow.wt-set-done .wt-logbtn:disabled { background: var(--good); color: #0B2917; border: none; }
+  .wt-setrow.wt-set-next .wt-setnum { background: var(--accent); color: #1A1200; }
+  .wt-set-tools { display: flex; gap: 8px; margin-top: 12px; }
+  .wt-set-tools .wt-btn { flex: 1; }
+
+  /* bigger icon buttons */
+  .wt-iconbtn { width: 42px; height: 42px; border-radius: 10px; font-size: 16px; flex-shrink: 0; }
+  .wt-iconbtn:disabled { opacity: 0.35; }
+  .wt-ex-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .wt-card-head > div:first-child { min-width: 0; }
+  .wt-lib-head > div:first-child { min-width: 0; padding-right: 8px; }
+
+  /* action sheet (exercise ⋯ menu) */
+  .wt-sheet-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--font); font-size: 16px; font-weight: 700; text-align: left;
+    padding: 14px 16px; border-radius: 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .wt-sheet-btn:disabled { opacity: 0.4; }
+  .wt-sheet-btn.wt-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+  .wt-sheet-icon { width: 24px; text-align: center; }
+
+  /* modals: centered column on wide screens */
+  .wt-modal-backdrop { justify-content: center; }
+  .wt-modal { max-width: 480px; }
+
+  /* rest timer bar: pinned above the nav while resting */
+  .wt-restbar {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 16px); max-width: 464px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-2); border: 1px solid var(--accent-dim); border-radius: 14px;
+    padding: 10px 12px; z-index: 45; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+  }
+  .wt-restbar-info { flex: 1; min-width: 0; }
+  .wt-restbar-label { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .wt-restbar-count { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .wt-restbar-next { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wt-restbar .wt-btn { padding: 12px 14px; }
+
+  /* touch screens: 16px text in fields stops iPhone from zooming in on tap */
+  @media (pointer: coarse) {
+    input, select, textarea { font-size: 16px !important; }
+    .wt-iconbtn { width: 44px; height: 44px; }
+  }
+
   .wt-hidden { display: none !important; }
 </style>
+</head>
+<body>
 
 <div id="wt-root">
   <div class="wt-topbar">
-    <h1>Session</h1>
+    <div class="wt-title-row"><h1>Session</h1></div>
     <div class="wt-sub" id="wt-datestr"></div>
     <div class="wt-elapsed" id="wt-elapsed-timer"></div>
   </div>
   <div class="wt-main" id="wt-view"></div>
+  <div class="wt-restbar wt-hidden" id="wt-restbar"></div>
   <nav class="wt-bottomnav">
-    <button class="wt-navbtn" data-view="workout">Workout</button>
-    <button class="wt-navbtn" data-view="exercises">Exercises</button>
-    <button class="wt-navbtn" data-view="history">History</button>
-    <button class="wt-navbtn" data-view="progress">Progress</button>
-    <button class="wt-navbtn" data-view="settings">Settings</button>
+    <button class="wt-navbtn" data-view="workout"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg><span>Workout</span></button>
+    <button class="wt-navbtn" data-view="exercises"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Exercises</span></button>
+    <button class="wt-navbtn" data-view="history"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>History</span></button>
+    <button class="wt-navbtn" data-view="progress"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M21 16V5"/></svg><span>Progress</span></button>
+    <button class="wt-navbtn" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
   </nav>
 </div>
 
@@ -890,6 +981,7 @@
     else if (currentView === "progress") renderProgress();
     else renderSettings();
     document.getElementById("wt-fab")?.classList.toggle("wt-hidden", currentView !== "exercises");
+    renderRestBar();
   }
 
   document.querySelectorAll(".wt-navbtn").forEach(b => {
@@ -902,7 +994,7 @@
       let html = `
         <div class="wt-empty">
           <div class="wt-empty-title">No workout in progress</div>
-          Start one, add exercises from your library, and log sets as you go. Rest timers fire automatically.
+          Start one, add exercises from your library, and log sets as you go. A rest timer comes up after each set you log.
         </div>
         <button class="wt-btn wt-btn-primary wt-btn-block" id="wt-start-btn">Start Empty Workout</button>
       `;
@@ -939,6 +1031,8 @@
       });
       document.querySelectorAll("[data-del-tpl]").forEach(b => {
         b.addEventListener("click", () => {
+          const tpl = templates.find(t => t.id === b.dataset.delTpl);
+          if (!confirm(`Delete the "${tpl ? tpl.name : "this"}" template?`)) return;
           templates = templates.filter(t => t.id !== b.dataset.delTpl);
           saveTemplates(); render();
         });
@@ -974,16 +1068,12 @@
         <div class="wt-card-head">
           <div>
             <div class="wt-ex-name">${escapeHtml(ex.name)}</div>
-            <div class="wt-ex-target">${ex.sets.filter(s => !s.isWarmup).length} sets · target ${ex.mode === "cardio" ? `${ex.targetDurationMin}min/${ex.targetDistanceMi}mi` : `${ex.targetReps} reps${ex.usesWeight ? " · " + ex.targetWeight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s</div>
+            <div class="wt-ex-target">${ex.sets.filter(s => !s.isWarmup).length} sets · target ${ex.mode === "cardio" ? `${ex.targetDurationMin}min/${ex.targetDistanceMi}mi` : `${ex.targetReps} reps${ex.usesWeight && ex.targetWeight ? " · " + ex.targetWeight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s</div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-            <button class="wt-iconbtn" data-move-ex="${exIdx}:-1" ${exIdx === 0 ? "disabled" : ""} title="Move up">▲</button>
-            <button class="wt-iconbtn" data-move-ex="${exIdx}:1" ${exIdx === active.exercises.length - 1 ? "disabled" : ""} title="Move down">▼</button>
-            <button class="wt-iconbtn" data-edit-session-ex="${exIdx}" title="Edit rest times">✎</button>
-            <button class="wt-iconbtn" data-guide-session="${ex.libId}" title="How to / video">📖</button>
-            ${ex.mode !== "cardio" && ex.usesWeight ? `<button class="wt-iconbtn" data-plate-ex="${exIdx}" title="Plate calculator">🏋</button>` : ""}
-            ${ex.mode !== "cardio" ? `<button class="wt-iconbtn ${ex.sets.some(s => s.isWarmup) ? "wt-iconbtn-active" : ""}" data-toggle-warmup="${exIdx}" title="Toggle warm-up set">W</button>` : ""}
-            <button class="wt-iconbtn" data-remove-ex="${exIdx}">✕</button>
+          <div class="wt-ex-actions">
+            ${ex.mode !== "cardio" && ex.usesWeight ? `<button class="wt-iconbtn" data-plate-ex="${exIdx}" title="Plate calculator" aria-label="Plate calculator">🏋</button>` : ""}
+            ${ex.mode !== "cardio" ? `<button class="wt-iconbtn ${ex.sets.some(s => s.isWarmup) ? "wt-iconbtn-active" : ""}" data-toggle-warmup="${exIdx}" title="Toggle warm-up set" aria-label="Toggle warm-up set">W</button>` : ""}
+            <button class="wt-iconbtn" data-ex-menu="${exIdx}" title="More" aria-label="More options">⋯</button>
           </div>
         </div>`;
 
@@ -991,7 +1081,7 @@
       ex.sets.forEach((s, setIdx) => {
         const isNext = !s.done && ex.sets.slice(0, setIdx).every(p => p.done);
         if (!s.isWarmup) workingSetNum++;
-        html += `<div class="wt-setrow ${s.done ? "wt-set-done" : ""} ${s.isWarmup ? "wt-set-warmup" : ""}">
+        html += `<div class="wt-setrow ${s.done ? "wt-set-done" : ""} ${isNext ? "wt-set-next" : ""} ${s.isWarmup ? "wt-set-warmup" : ""}">
           <div class="wt-setnum">${s.done ? (s.isPR ? "🏆" : "✓") : (s.isWarmup ? "W" : workingSetNum)}</div>
           ${ex.mode === "cardio" ? `
           <div class="wt-field">
@@ -1015,13 +1105,15 @@
               value="${s.weight}" ${s.done ? "disabled" : ""}>
           </div>` : ""}`}
           <button class="wt-logbtn" data-log="${exIdx}:${setIdx}" ${s.done || !isNext ? "disabled" : ""}>${s.done ? "✓" : "OK"}</button>
-          ${!s.done ? `<button class="wt-iconbtn" data-remove-set="${exIdx}:${setIdx}" title="Remove set">✕</button>` : ""}
         </div>`;
         if (restState && restState.exIdx === exIdx && restState.afterSetIdx === setIdx) {
           html += renderInlineTimer();
         }
       });
-      html += `<button class="wt-btn wt-btn-ghost wt-btn-sm" data-add-set="${exIdx}" style="margin-top:10px;">+ Add Set</button>`;
+      html += `<div class="wt-set-tools">
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" data-add-set="${exIdx}">+ Add Set</button>
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" data-remove-last-set="${exIdx}" ${ex.sets.some(x => !x.done) && ex.sets.length > 1 ? "" : "disabled"}>− Remove Set</button>
+      </div>`;
       html += `</div>`;
     });
 
@@ -1061,10 +1153,16 @@
         openPlateCalcModal(ex.targetWeight || 0);
       });
     });
-    document.querySelectorAll("[data-remove-ex]").forEach(b => {
+    document.querySelectorAll("[data-ex-menu]").forEach(b => {
+      b.addEventListener("click", () => openExerciseMenu(parseInt(b.dataset.exMenu)));
+    });
+    document.querySelectorAll("[data-remove-last-set]").forEach(b => {
       b.addEventListener("click", () => {
-        active.exercises.splice(parseInt(b.dataset.removeEx), 1);
-        saveActive(); render();
+        const exIdx = parseInt(b.dataset.removeLastSet);
+        const sets = active.exercises[exIdx].sets;
+        for (let j = sets.length - 1; j >= 0; j--) {
+          if (!sets[j].done) { removeSetFromExercise(exIdx, j); return; }
+        }
       });
     });
     document.querySelectorAll("[data-move-ex]").forEach(b => {
@@ -1115,7 +1213,11 @@
         logSet(exIdx, setIdx);
       });
     });
-    document.getElementById("wt-finish-btn")?.addEventListener("click", finishWorkout);
+    document.getElementById("wt-finish-btn")?.addEventListener("click", () => {
+      const hasLogged = active.exercises.some(e => e.sets.some(s => s.done));
+      const msg = hasLogged ? "Finish and save this workout?" : "Finish this workout? No sets are logged, so nothing will be saved.";
+      if (confirm(msg)) finishWorkout();
+    });
 
     document.getElementById("wt-inline-timer-start")?.addEventListener("click", startRest);
     document.getElementById("wt-inline-timer-skip")?.addEventListener("click", finishRest);
@@ -1200,6 +1302,51 @@
     if (!lib) return;
     active.exercises.push(buildSessionExercise(lib));
     saveActive(); render();
+  }
+
+  function removeExerciseFromSession(exIdx) {
+    const ex = active.exercises[exIdx];
+    if (!ex) return;
+    const logged = ex.sets.filter(s => s.done).length;
+    const msg = logged
+      ? `Remove ${ex.name} from this workout? Its ${logged} logged set${logged === 1 ? "" : "s"} will be lost.`
+      : `Remove ${ex.name} from this workout?`;
+    if (!confirm(msg)) return;
+    if (restState && restState.exIdx === exIdx) finishRest();
+    active.exercises.splice(exIdx, 1);
+    saveActive(); render();
+  }
+
+  function openExerciseMenu(exIdx) {
+    const ex = active.exercises[exIdx];
+    if (!ex) return;
+    const root = document.getElementById("wt-modal-root");
+    const last = active.exercises.length - 1;
+    root.innerHTML = `
+      <div class="wt-modal-backdrop" id="wt-exmenu-backdrop">
+        <div class="wt-modal">
+          <h2>${escapeHtml(ex.name)}</h2>
+          <button class="wt-sheet-btn" data-act="up" ${exIdx === 0 ? "disabled" : ""}><span class="wt-sheet-icon">▲</span>Move up</button>
+          <button class="wt-sheet-btn" data-act="down" ${exIdx === last ? "disabled" : ""}><span class="wt-sheet-icon">▼</span>Move down</button>
+          <button class="wt-sheet-btn" data-act="edit"><span class="wt-sheet-icon">✎</span>Edit rest times</button>
+          <button class="wt-sheet-btn" data-act="guide"><span class="wt-sheet-icon">📖</span>How to / video</button>
+          <button class="wt-sheet-btn wt-danger" data-act="remove"><span class="wt-sheet-icon">✕</span>Remove from workout</button>
+          <div class="wt-modal-actions">
+            <button class="wt-btn wt-btn-ghost wt-btn-block" data-act="close">Cancel</button>
+          </div>
+        </div>
+      </div>`;
+    const backdrop = document.getElementById("wt-exmenu-backdrop");
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+    backdrop.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", () => {
+      const act = b.dataset.act;
+      closeModal();
+      if (act === "up") moveExercise(exIdx, -1);
+      else if (act === "down") moveExercise(exIdx, 1);
+      else if (act === "edit") openSessionExerciseEditModal(exIdx);
+      else if (act === "guide") openExerciseGuideModal(ex.libId);
+      else if (act === "remove") removeExerciseFromSession(exIdx);
+    }));
   }
 
   function moveExercise(exIdx, dir) {
@@ -1361,6 +1508,8 @@
   }
 
   async function finishWorkout() {
+    clearInterval(restInterval);
+    restState = null;
     const hasLogged = active.exercises.some(e => e.sets.some(s => s.done));
     if (hasLogged) {
       active.finishedAt = new Date().toISOString();
@@ -1417,6 +1566,7 @@
         ${restState.nextLabel ? `<div class="wt-inline-timer-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
       </div>`;
     }
+    return "";
     return `<div class="wt-inline-timer">
       <div class="wt-inline-timer-label">${label}</div>
       <div class="wt-inline-timer-count" id="wt-inline-timer-num">${fmtTime(restState.remaining)}</div>
@@ -1440,6 +1590,8 @@
       restState.remaining = remaining;
       const numEl = document.getElementById("wt-inline-timer-num");
       if (numEl) numEl.textContent = fmtTime(remaining);
+      const barNum = document.getElementById("wt-restbar-num");
+      if (barNum) barNum.textContent = fmtTime(remaining);
       if (remaining <= 0) {
         clearInterval(restInterval);
         beep();
@@ -1455,6 +1607,30 @@
     if (restState.running) restState.endTime += sec * 1000;
     render();
   }
+
+  function renderRestBar() {
+    const bar = document.getElementById("wt-restbar");
+    if (!bar) return;
+    const show = !!(restState && restState.running);
+    bar.classList.toggle("wt-hidden", !show);
+    document.body.classList.toggle("wt-resting", show);
+    if (!show) { bar.innerHTML = ""; return; }
+    const label = restState.kind === "between" ? "Rest between sets" : "Rest before next exercise";
+    bar.innerHTML = `
+      <div class="wt-restbar-info">
+        <div class="wt-restbar-label">${label}</div>
+        <div class="wt-restbar-count" id="wt-restbar-num">${fmtTime(restState.remaining)}</div>
+        ${restState.nextLabel ? `<div class="wt-restbar-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
+      </div>
+      <button class="wt-btn wt-btn-ghost" data-rest="add15">+15s</button>
+      <button class="wt-btn wt-btn-primary" data-rest="skip">Skip</button>`;
+  }
+  document.getElementById("wt-restbar")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rest]");
+    if (!b) return;
+    if (b.dataset.rest === "add15") addRestSeconds(15);
+    else finishRest();
+  });
 
   function finishRest() {
     clearInterval(restInterval);
@@ -1480,9 +1656,10 @@
 
   // ---------- EXERCISES VIEW ----------
   function renderExercises() {
-    let html = `<button class="wt-ai-btn" id="wt-ai-open-btn">✨ Generate Routine with AI</button>`;
+    let html = `<button class="wt-btn wt-btn-primary wt-btn-block" id="wt-new-ex-btn" style="margin-bottom:10px;">+ New Exercise</button>
+    <button class="wt-ai-btn" id="wt-ai-open-btn">✨ Generate Routine with AI</button>`;
     if (!library.length) {
-      html += `<div class="wt-empty"><div class="wt-empty-title">No exercises yet</div>Tap + to add one manually, or generate a routine with AI above.</div>`;
+      html += `<div class="wt-empty"><div class="wt-empty-title">No exercises yet</div>Tap New Exercise to add one, or generate a routine with AI.</div>`;
     } else {
       groupLibraryForDisplay(library).forEach(({ group, exercises }) => {
         html += `<div class="wt-settings-title" style="margin:18px 0 8px;">${escapeHtml(group)}</div>`;
@@ -1517,18 +1694,12 @@
     document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openExerciseModal(b.dataset.edit)));
     document.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => deleteExercise(b.dataset.del)));
 
-    if (!document.getElementById("wt-fab")) {
-      const fab = document.createElement("button");
-      fab.id = "wt-fab";
-      fab.className = "wt-fab";
-      fab.textContent = "+";
-      fab.addEventListener("click", () => openExerciseModal(null));
-      document.body.appendChild(fab);
-    }
-    document.getElementById("wt-fab").classList.toggle("wt-hidden", currentView !== "exercises");
+    document.getElementById("wt-new-ex-btn").addEventListener("click", () => openExerciseModal(null));
   }
 
   function deleteExercise(id) {
+    const ex = library.find(e => e.id === id);
+    if (!confirm(`Delete ${ex ? ex.name : "this exercise"} from your library? Past workouts keep their history.`)) return;
     library = library.filter(e => e.id !== id);
     saveLibrary(); render();
   }
@@ -2775,3 +2946,5 @@ Lat Pulldown	https://youtube.com/..."></textarea>
   })();
 })();
 </script>
+</body>
+</html>
