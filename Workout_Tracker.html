@@ -440,6 +440,24 @@
   .wt-settings-title { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
   .wt-settings-sub { color: var(--text-muted); font-size: 12px; margin-bottom: 12px; line-height: 1.5; }
   .wt-settings-row { display: flex; gap: 8px; }
+  .wt-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .wt-body-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font-family: var(--font); text-align: left; cursor: pointer; }
+  .wt-body-tile[aria-pressed="true"] { border-color: var(--accent); }
+  .wt-body-tile span, .wt-body-tile small { color: var(--text-muted); font-size: 13px; line-height: 1.35; }
+  .wt-body-tile strong { font-size: 22px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .wt-body-wide { grid-column: 1 / -1; }
+  .wt-body-legend { display: flex; gap: 16px; color: var(--text-muted); font-size: 13px; margin-bottom: 4px; }
+  .wt-body-legend i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .wt-body-read { font-size: 14px; margin-top: 6px; }
+  .wt-body-table { margin-top: 8px; font-size: 14px; }
+  .wt-body-table summary { padding: 12px 0; cursor: pointer; }
+  .wt-body-table > div { max-height: 260px; overflow-y: auto; }
+  .wt-body-table table { width: 100%; border-collapse: collapse; }
+  .wt-body-table th, .wt-body-table td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border); text-align: left; }
+  .wt-body-alert { padding: 14px; margin-bottom: 12px; border: 1px solid var(--danger); border-radius: 14px; background: var(--surface); font-size: 14px; line-height: 1.5; }
+  .wt-body-link { flex: 1; min-height: 44px; display: grid; place-items: center; text-decoration: none; }
+  .wt-body-entry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wt-body-entry input { min-height: 44px; }
   .wt-textarea {
     width: 100%;
     min-height: 110px;
@@ -1072,6 +1090,8 @@
   let active = null; // in-progress session
   let profile = null; // { name }
   let currentView = "workout";
+  let progressMode = "body"; // Progress shows "body" or "workouts"
+  let bodyMetric = "weight", bodyRange = 90;
   let editingExerciseId = null; // for edit modal
   let lastBarWeight = 45; // remembered across plate calculator opens
 
@@ -1851,8 +1871,8 @@
   }
 
   // ---------- BODY DATA FROM COACH ----------
-  // Coach (zach-personal/coach) and MacroScale share this browser's storage. SETLOG only reads it,
-  // and never puts it in cloud sync or backups.
+  // Coach (zach-personal/coach) and MacroScale share this browser's storage. SETLOG adds
+  // readings typed on the Body view to Coach's data, and never puts any of it in cloud sync or backups.
   const COACH_URL = "https://zachzc3.github.io/zach-personal/coach/";
   const LB_PER_KG = 2.2046226;
   let coachData; // read once per render
@@ -1882,8 +1902,15 @@
       .sort((a, b) => a.date.localeCompare(b.date) || (a.minutes || 0) - (b.minutes || 0));
     const waist = {};
     for (const [key, t] of Object.entries(coach.tape || {})) if (t && t.waist > 0) waist[key] = t.waist;
-    if (Object.keys(kg).length || Object.keys(steps).length || Object.keys(waist).length || bp.length) {
-      coachData = { kg, steps, waist, bp, metric: food.profile?.unitSystem === "metric" };
+    const fat = {}, eaten = {};
+    for (const [key, b] of Object.entries(coach.body || {})) if (b && b.fat > 0) fat[key] = b.fat;
+    // Under 800 calories counts as partly logged, the same as Coach
+    for (const [key, list] of Object.entries(food.diary || {})) {
+      const cal = Array.isArray(list) ? list.reduce((a, e) => a + (Number(e.cal) || 0), 0) : 0;
+      if (cal >= 800) eaten[key] = cal;
+    }
+    if ([kg, steps, waist, eaten].some(o => Object.keys(o).length) || bp.length) {
+      coachData = { kg, steps, waist, bp, fat, eaten, metric: food.profile?.unitSystem === "metric" };
     }
     return coachData;
   }
@@ -1907,38 +1934,218 @@
     return (profile && profile.bodyweight) || 0;
   }
 
-  function renderBodyCard() {
-    const coach = loadCoach();
-    const link = (text) => `<a class="wt-btn wt-btn-ghost wt-btn-sm" style="display:inline-flex;align-items:center;min-height:44px;margin-top:10px;text-decoration:none;" href="${COACH_URL}">${text}</a>`;
-    if (!coach) {
-      return `<div class="wt-settings-card"><div class="wt-settings-title">Body</div>
-        <div class="wt-settings-sub">Add your scale, Garmin, tape measure and blood pressure data in Coach, using this same browser, and it will show here.</div>${link("Open Coach")}</div>`;
-    }
-    const today = dayKey(new Date());
-    const latest = (byDay) => Object.keys(byDay).filter(k => k <= today).sort().pop();
-    const when = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(y === new Date().getFullYear() ? {} : { year: "numeric" }) }); };
-    const one = (n) => n.toFixed(1).replace(/\.0$/, "");
-    const rows = [];
-    const w = latest(coach.kg), st = latest(coach.steps), wa = latest(coach.waist);
-    if (w) {
-      const now = weekAverage(coach.kg, w), before = weekAverage(coach.kg, dayBack(w, 28));
-      const conv = (v) => coach.metric ? v : v * LB_PER_KG, unit = coach.metric ? "kg" : "lb";
-      const diff = before == null ? null : conv(now) - conv(before);
-      rows.push(["Weight", `${one(conv(now))} ${unit}`, `7-day average${diff == null ? "" : Math.abs(diff) < 0.05 ? ", same as 4 weeks earlier" : `, ${diff > 0 ? "up" : "down"} ${one(Math.abs(diff))} in 4 weeks`}. ${when(w)}`]);
-    }
-    if (wa) rows.push(["Waist", coach.metric ? `${one(coach.waist[wa])} cm` : `${one(coach.waist[wa] / 2.54)} in`, when(wa)]);
-    if (st) rows.push(["Steps", Math.round(weekAverage(coach.steps, st)).toLocaleString(), `a day, 7-day average. ${when(st)}`]);
+  function shortDay(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(y === new Date().getFullYear() ? {} : { year: "numeric" }) });
+  }
+  const oneDp = (n) => n.toFixed(1).replace(/\.0$/, "");
+
+  // Everything the Body view can show. Each has a headline, a note and a series for its chart.
+  function bodyMetrics() {
+    const coach = loadCoach() || { kg: {}, steps: {}, waist: {}, bp: [], fat: {}, eaten: {}, metric: false };
+    const today = dayKey(new Date()), yesterday = dayBack(today, 1);
+    const metric = coach.metric;
+    const averaged = (id, label, byDay, end, fmt, unit, empty, perDay) => {
+      const keys = Object.keys(byDay).filter(k => k <= end).sort();
+      const last = keys[keys.length - 1];
+      if (!last) return { id, label, value: "—", note: empty, points: [] };
+      const points = keys.map(key => ({ key, vals: [weekAverage(byDay, key)], raw: byDay[key] }));
+      const now = points[points.length - 1].vals[0], before = weekAverage(byDay, dayBack(last, 28));
+      const diff = before == null ? null : now - before;
+      const move = diff == null ? "" : fmt(Math.abs(diff)) === fmt(0) ? "Same as 4 weeks earlier. " : `${diff > 0 ? "Up" : "Down"} ${fmt(Math.abs(diff))} in 4 weeks. `;
+      return { id, label, value: fmt(now) + unit, note: `${move}${shortDay(last)}`, points, sub: `7-day average`,
+        read: (p) => `${shortDay(p.key)}: ${fmt(p.raw)}${unit}, 7-day average ${fmt(p.vals[0])}${unit}`,
+        head: ["Date", label, "7-day average"], row: (p) => [shortDay(p.key), fmt(p.raw) + unit, fmt(p.vals[0]) + unit], fmt };
+    };
+    const scale = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * f]));
+    const whole = (n) => Math.round(n).toLocaleString();
+    const out = [
+      averaged("weight", "Weight", metric ? coach.kg : scale(coach.kg, LB_PER_KG), today, oneDp, metric ? " kg" : " lb", "No weigh-ins yet"),
+      averaged("steps", "Steps a day", coach.steps, yesterday, whole, "", "Add Garmin data in Coach", true)
+    ];
+
+    const byDay = new Map();
+    for (const r of coach.bp) if (r.date <= today) byDay.set(r.date, [...(byDay.get(r.date) || []), r]);
+    const mean = (list, k) => list.reduce((a, r) => a + r[k], 0) / list.length;
+    const bpPoints = [...byDay].map(([key, list]) => ({ key, n: list.length, vals: [mean(list, "sys"), mean(list, "dia")] }));
     const bp = coach.bp.filter(r => r.date <= today), last = bp[bp.length - 1];
     if (last) {
       const week = bp.filter(r => r.date > dayBack(last.date, 7));
-      const avg = (k) => Math.round(week.reduce((a, r) => a + r[k], 0) / week.length);
-      rows.push(["Blood pressure", `${avg("sys")}/${avg("dia")}`, `average of ${week.length} reading${week.length === 1 ? "" : "s"}. ${when(last.date)}`]);
+      out.push({ id: "bp", label: "Blood pressure", value: `${Math.round(mean(week, "sys"))}/${Math.round(mean(week, "dia"))}`,
+        note: `${week.length} reading${week.length === 1 ? "" : "s"}. ${shortDay(last.date)}`, sub: "Daily average", points: bpPoints, fmt: whole,
+        lines: ["Top number", "Bottom number"], severe: last.date >= dayBack(today, 7) && (last.sys > 180 || last.dia > 120) ? last : null,
+        read: (p) => `${shortDay(p.key)}: ${whole(p.vals[0])}/${whole(p.vals[1])}${p.n > 1 ? ` (${p.n} readings)` : ""}`,
+        head: ["Date", "Top", "Bottom"], row: (p) => [shortDay(p.key), ...p.vals.map(whole)] });
+    } else out.push({ id: "bp", label: "Blood pressure", value: "—", note: "No readings yet", points: [] });
+
+    const size = (cm) => metric ? cm : cm / 2.54, sizeUnit = metric ? " cm" : " in";
+    const waist = Object.keys(coach.waist).filter(k => k <= today).sort().map(key => ({ key, vals: [size(coach.waist[key])] }));
+    const wl = waist[waist.length - 1];
+    if (wl) {
+      const first = waist.find(p => p.key >= dayBack(wl.key, 90)), diff = wl.vals[0] - first.vals[0];
+      const move = first.key > dayBack(wl.key, 14) ? "" : Math.abs(diff) < 0.05 ? `Same as ${shortDay(first.key)}. ` : `${diff > 0 ? "Up" : "Down"} ${oneDp(Math.abs(diff))} since ${shortDay(first.key)}. `;
+      out.push({ id: "waist", label: "Waist", value: oneDp(wl.vals[0]) + sizeUnit, note: `${move}${shortDay(wl.key)}`, points: waist, fmt: oneDp, sub: "Each measurement",
+        read: (p) => `${shortDay(p.key)}: ${oneDp(p.vals[0])}${sizeUnit}`, head: ["Date", "Waist"], row: (p) => [shortDay(p.key), oneDp(p.vals[0]) + sizeUnit] });
+    } else out.push({ id: "waist", label: "Waist", value: "—", note: "No measurements yet", points: [] });
+
+    out.push(averaged("fat", "Body fat", coach.fat, today, oneDp, "%", "Comes from your scale file"));
+    out.push(averaged("eaten", "Calories eaten a day", coach.eaten, yesterday, whole, "", "Log food in MacroScale", true));
+    return out;
+  }
+
+  function bodyChart(m) {
+    const today = dayKey(new Date());
+    const newest = m.points.length ? m.points[m.points.length - 1].key : today;
+    const from = dayBack(newest, bodyRange - 1);
+    const pts = m.points.filter(p => p.key >= from);
+    if (!pts.length) return `<div class="wt-settings-sub" style="margin:18px 0;">${escapeHtml(m.note)}</div>`;
+    const W = 420, H = 180, L = 44, R = 12, T = 12, B = 24;
+    const utc = (k) => Date.parse(k) / 86400000;
+    const x = (k) => L + ((utc(k) - utc(from)) / (bodyRange - 1)) * (W - L - R);
+    const vals = pts.flatMap(p => p.vals), spread = Math.max(...vals) - Math.min(...vals);
+    const padY = Math.max(spread * 0.15, Math.max(...vals) * 0.01);
+    const lo = Math.max(0, Math.min(...vals) - padY), hi = Math.max(...vals) + padY;
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const colors = ["#CF861B", "var(--info)"];
+    const grid = [0, 0.5, 1].map(f => { const v = lo + (hi - lo) * f; return `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--text-muted)">${m.fmt(v)}</text>`; }).join("");
+    const lines = pts[0].vals.map((_, i) => {
+      const path = pts.map((p, n) => `${n && utc(p.key) - utc(pts[n - 1].key) <= 45 ? "L" : "M"}${x(p.key).toFixed(1)} ${y(p.vals[i]).toFixed(1)}`).join("");
+      return `<path d="${path}" fill="none" stroke="${colors[i]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+        (pts.length <= 30 ? pts.map(p => `<circle cx="${x(p.key).toFixed(1)}" cy="${y(p.vals[i]).toFixed(1)}" r="4" fill="${colors[i]}" stroke="var(--surface)" stroke-width="2"/>`).join("") : "");
+    }).join("");
+    const legend = m.lines ? `<div class="wt-body-legend">${m.lines.map((l, i) => `<span><i style="background:${colors[i]}"></i>${l}</span>`).join("")}</div>` : "";
+    return `${legend}<svg id="wt-body-chart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${escapeHtml(m.label)} from ${shortDay(from)} to ${shortDay(newest)}" style="display:block;touch-action:pan-y;">
+        ${grid}${lines}<line id="wt-body-cross" y1="${T}" y2="${H - B}" stroke="var(--text-muted)" visibility="hidden"/>
+        <text x="${L}" y="${H - 6}" font-size="12" fill="var(--text-muted)">${shortDay(from)}</text>
+        <text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="12" fill="var(--text-muted)">${shortDay(newest)}</text></svg>
+      <div id="wt-body-read" class="wt-body-read" aria-live="polite">${escapeHtml(m.read(pts[pts.length - 1]))}</div>
+      <details class="wt-body-table"><summary>Show as a table</summary><div><table><thead><tr>${m.head.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>${pts.slice().reverse().map(p => `<tr>${m.row(p).map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+  }
+
+  function wireBodyChart(m) {
+    const svg = document.getElementById("wt-body-chart");
+    if (!svg) return;
+    const from = dayBack(m.points[m.points.length - 1].key, bodyRange - 1);
+    const pts = m.points.filter(p => p.key >= from);
+    const at = (k) => 44 + ((Date.parse(k) - Date.parse(from)) / 86400000 / (bodyRange - 1)) * 364;
+    const show = (e) => {
+      const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * 420;
+      const near = pts.reduce((a, p) => Math.abs(at(p.key) - px) < Math.abs(at(a.key) - px) ? p : a);
+      const cross = document.getElementById("wt-body-cross");
+      cross.setAttribute("x1", at(near.key)); cross.setAttribute("x2", at(near.key)); cross.setAttribute("visibility", "visible");
+      document.getElementById("wt-body-read").textContent = m.read(near);
+    };
+    svg.addEventListener("pointermove", show);
+    svg.addEventListener("pointerdown", show);
+  }
+
+  function progressToggleHtml() {
+    const b = (mode, label) => `<button class="wt-btn ${progressMode === mode ? "wt-btn-primary" : "wt-btn-ghost"} wt-btn-sm" data-progress-mode="${mode}" aria-pressed="${progressMode === mode}" style="flex:1;min-height:44px;">${label}</button>`;
+    return `<div style="display:flex;gap:6px;margin-bottom:14px;">${b("body", "Body")}${b("workouts", "Workouts")}</div>`;
+  }
+  function wireProgressToggle() {
+    $view.querySelectorAll("[data-progress-mode]").forEach(b => b.addEventListener("click", () => { progressMode = b.dataset.progressMode; render(); }));
+  }
+
+  function renderBody() {
+    const metrics = bodyMetrics(), m = metrics.find(x => x.id === bodyMetric);
+    const severe = metrics.find(x => x.id === "bp").severe;
+    const s = sessions[0];
+    let workout = `<strong>No workouts yet</strong>`;
+    if (s) {
+      const st = sessionStats(s), bits = [];
+      if (st.totalSets) bits.push(`${st.totalSets} set${st.totalSets === 1 ? "" : "s"}`);
+      if (st.totalWeight) bits.push(`${st.totalWeight.toLocaleString()} lb moved`);
+      if (st.cardioMi) bits.push(`${oneDp(st.cardioMi)} mi`);
+      if (st.durationMin) bits.push(`${st.durationMin} min`);
+      workout = `<strong>${shortDay(dayKey(new Date(s.date)))}</strong><small>${bits.join(" · ")}</small>`;
     }
-    return `<div class="wt-settings-card"><div class="wt-settings-title">Body</div>
-      ${rows.map(([name, value, note]) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;">
-        <div>${name}<div class="wt-settings-sub" style="margin:0;">${escapeHtml(note)}</div></div>
-        <strong style="white-space:nowrap;font-size:17px;">${escapeHtml(value)}</strong></div>`).join("")}
-      ${link("Details and charts in Coach")}</div>`;
+    $view.innerHTML = progressToggleHtml() + `
+      ${severe ? `<div class="wt-body-alert" role="alert"><strong>Your last reading was ${severe.sys}/${severe.dia}.</strong> That is above 180/120. Wait at least one minute and measure again. If it's still that high, call your doctor. Call 911 if you also have chest pain, shortness of breath, back pain, numbness, weakness, a change in vision or trouble speaking.</div>` : ""}
+      <button class="wt-btn wt-btn-primary wt-btn-block" id="wt-body-add" style="margin-bottom:12px;">+ Add Today's Numbers</button>
+      <div class="wt-body-grid">
+        ${metrics.map(x => `<button class="wt-body-tile" data-body-metric="${x.id}" aria-pressed="${x.id === bodyMetric}"><span>${x.label}</span><strong>${escapeHtml(x.value)}</strong><small>${escapeHtml(x.note)}</small></button>`).join("")}
+        <button class="wt-body-tile wt-body-wide" id="wt-body-workout"><span>Last workout</span>${workout}</button>
+      </div>
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">${m.label}</div>
+        <div class="wt-settings-sub" style="margin-bottom:8px;">${m.sub || ""}</div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;">${[[28, "4 weeks"], [90, "3 months"], [365, "1 year"]].map(([d, l]) => `<button class="wt-btn ${bodyRange === d ? "wt-btn-primary" : "wt-btn-ghost"} wt-btn-sm" data-body-range="${d}" aria-pressed="${bodyRange === d}" style="flex:1;min-height:44px;">${l}</button>`).join("")}</div>
+        ${bodyChart(m)}
+      </div>
+      <div class="wt-settings-card">
+        <div class="wt-settings-title">More</div>
+        <div class="wt-settings-sub">Coach adds scale and Garmin files and gives weekly advice. MacroScale logs food. Everything is shared when you use the same browser.</div>
+        <div style="display:flex;gap:8px;"><a class="wt-btn wt-btn-ghost wt-btn-sm wt-body-link" href="${COACH_URL}">Coach</a><a class="wt-btn wt-btn-ghost wt-btn-sm wt-body-link" href="${COACH_URL.replace("coach/", "macro-tracker/")}">MacroScale</a></div>
+      </div>`;
+    wireProgressToggle();
+    wireBodyChart(m);
+    document.getElementById("wt-body-add").addEventListener("click", openBodyEntry);
+    document.getElementById("wt-body-workout").addEventListener("click", () => { currentView = s ? "history" : "workout"; render(); });
+    $view.querySelectorAll("[data-body-metric]").forEach(b => b.addEventListener("click", () => {
+      bodyMetric = b.dataset.bodyMetric; render();
+      $view.querySelector(`[data-body-metric="${bodyMetric}"]`).focus({ preventScroll: true });
+      const chart = $view.querySelector(".wt-settings-card"), box = chart.getBoundingClientRect();
+      if (box.bottom > innerHeight - 80) chart.scrollIntoView({ block: "center", behavior: "smooth" });
+    }));
+    $view.querySelectorAll("[data-body-range]").forEach(b => b.addEventListener("click", () => { bodyRange = Number(b.dataset.bodyRange); render(); }));
+  }
+
+  // ---------- TYPING IN BODY READINGS ----------
+  function openBodyEntry() {
+    const metric = !!(loadCoach() && loadCoach().metric), today = dayKey(new Date());
+    const field = (id, label, mode) => `<div class="wt-field"><label for="${id}">${label}</label><input type="number" id="${id}" inputmode="${mode}" step="any" style="width:100%;"></div>`;
+    document.getElementById("wt-modal-root").innerHTML = `<div class="wt-modal-backdrop" id="wt-be-backdrop"><div class="wt-modal" role="dialog" aria-label="Add your numbers">
+      <h2>Add Your Numbers</h2>
+      <div class="wt-settings-sub">Fill in only what you measured.</div>
+      <div class="wt-body-entry">
+        <div class="wt-field"><label for="wt-be-date">Date</label><input type="date" id="wt-be-date" value="${today}" max="${today}" style="width:100%;"></div>
+        ${field("wt-be-weight", `Weight (${metric ? "kg" : "lb"})`, "decimal")}
+        ${field("wt-be-sys", "BP top number", "numeric")}${field("wt-be-dia", "BP bottom number", "numeric")}
+        ${field("wt-be-pulse", "Pulse", "numeric")}${field("wt-be-waist", `Waist (${metric ? "cm" : "in"})`, "decimal")}
+      </div>
+      <div id="wt-be-error" role="alert" style="color:var(--danger);font-size:14px;margin-top:10px;"></div>
+      <div class="wt-modal-actions"><button class="wt-btn wt-btn-ghost" id="wt-be-cancel">Cancel</button><button class="wt-btn wt-btn-primary" id="wt-be-save">Save</button></div>
+    </div></div>`;
+    document.getElementById("wt-be-backdrop").addEventListener("click", (e) => { if (e.target.id === "wt-be-backdrop") closeModal(); });
+    document.getElementById("wt-be-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-be-save").addEventListener("click", () => {
+      const problem = saveBodyEntry(metric, today);
+      if (problem) { document.getElementById("wt-be-error").textContent = problem; return; }
+      closeModal(); render(); showToast("Numbers saved");
+    });
+  }
+
+  // Returns a message if something needs fixing, otherwise saves
+  function saveBodyEntry(metric, today) {
+    const num = (id) => { const v = document.getElementById(id).value.trim(); return v === "" ? null : Number(v); };
+    const date = document.getElementById("wt-be-date").value;
+    const weight = num("wt-be-weight"), sys = num("wt-be-sys"), dia = num("wt-be-dia"), pulse = num("wt-be-pulse"), waist = num("wt-be-waist");
+    if (!date || date > today) return "Pick a date that isn't in the future.";
+    if ([weight, sys, dia, waist].every(v => v == null)) return pulse == null ? "Fill in at least one number." : "Pulse is saved with a blood pressure reading. Add both numbers.";
+    const kg = weight == null ? null : metric ? weight : weight / LB_PER_KG, cm = waist == null ? null : metric ? waist : waist * 2.54;
+    if (kg != null && !(kg >= 20 && kg <= 350)) return "Check the weight.";
+    if (cm != null && !(cm >= 15 && cm <= 250)) return "Check the waist number.";
+    if ((sys == null) !== (dia == null)) return "Blood pressure needs both numbers.";
+    if (sys != null && !(sys >= 50 && sys <= 300 && dia >= 30 && dia <= 200 && sys > dia)) return "Check the blood pressure. The top number should be the larger.";
+    if (pulse != null && (sys == null || !(pulse >= 25 && pulse <= 250))) return sys == null ? "Pulse is saved with a blood pressure reading. Add both numbers." : "Check the pulse.";
+    try {
+      const food = JSON.parse(localStorage.getItem("macroscale_v1")) || {};
+      const typed = food.weights && food.weights[date];
+      if (kg != null && typed > 0 && typed !== (food.coachWeights || {})[date]) return "MacroScale already has a weight for that day. Change it there, or clear the weight here.";
+    } catch (e) { /* MacroScale isn't used in this browser */ }
+    let data;
+    // Read it fresh, and stop rather than overwrite anything that can't be read
+    try { data = JSON.parse(localStorage.getItem("coach_v1")) || { app: "coach" }; } catch (e) { return "Coach's saved data can't be read, so nothing was changed."; }
+    if (kg != null) data.body = { ...data.body, [date]: { ...(data.body || {})[date], kg } };
+    if (cm != null) data.tape = { ...data.tape, [date]: { ...(data.tape || {})[date], waist: cm } };
+    if (sys != null) {
+      const now = new Date();
+      data.bp = [...(Array.isArray(data.bp) ? data.bp : []), { date, minutes: date === today ? now.getHours() * 60 + now.getMinutes() : null, sys: Math.round(sys), dia: Math.round(dia), pulse: pulse == null ? null : Math.round(pulse) }];
+    }
+    try { localStorage.setItem("coach_v1", JSON.stringify(data)); } catch (e) { return "There isn't enough storage in this browser to save that."; }
+    return "";
   }
 
   function sessionStats(s) {
@@ -2890,8 +3097,10 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
   }
 
   function renderProgress() {
+    if (progressMode === "body") { renderBody(); return; }
     if (!sessions.length) {
-      $view.innerHTML = renderBodyCard() + (active ? renderWeeklyMuscleCard() : "") + `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
+      $view.innerHTML = progressToggleHtml() + (active ? renderWeeklyMuscleCard() : "") + `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
+      wireProgressToggle();
       return;
     }
     const recent = sessions.slice(0, 10).slice().reverse(); // oldest to newest, last 10
@@ -2907,7 +3116,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       Math.max(1, sessions.map(s => sessionStats(s).durationMin).filter(Boolean).length)
     );
 
-    let html = renderBodyCard() + renderWeeklyMuscleCard() + `
+    let html = progressToggleHtml() + renderWeeklyMuscleCard() + `
       <div class="wt-settings-card">
         <div class="wt-settings-title">All-Time</div>
         <div class="wt-settings-sub">
@@ -2962,6 +3171,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     }
 
     $view.innerHTML = html;
+    wireProgressToggle();
   }
 
   function allPRs() {
@@ -3475,6 +3685,7 @@ Lat Pulldown	https://youtube.com/..."></textarea>
     if (sbClient && !sbUser) { renderAuthGate(); return; }
     $view.innerHTML = `<div class="wt-empty">Loading…</div>`;
     await loadAll();
+    if (location.hash === "#body") currentView = "progress"; // a link straight to the Body view
     render();
     maybeShowOnboarding();
     if (active) startElapsedTimer();

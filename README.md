@@ -14,7 +14,8 @@ Just open `Workout_Tracker.html` in a browser — no build step, no dependencies
 - Workout templates, personal record tracking, reorderable exercises
 - Cardio mode (duration/distance) alongside strength exercises
 - Progress charts, full history, text-based backup/restore
-- **Body card on Progress**: weight, waist, steps and blood pressure from [Coach](https://zachzc3.github.io/zach-personal/coach/), when both are opened in the same browser. SETLOG only reads this data and never puts it in cloud sync or backups.
+- **Body view on Progress (`#body`)**: weight, steps, blood pressure, waist, body fat, calories eaten and the last workout on one screen, with a chart for each. The data is shared with [Coach](https://zachzc3.github.io/zach-personal/coach/) and [MacroScale](https://zachzc3.github.io/zach-personal/macro-tracker/) when they are opened in the same browser.
+- **Add Today's Numbers**: saves weight, blood pressure, pulse and waist into Coach's data (`coach_v1`), so they appear in all three. Scale and Garmin files are still added in Coach. Body data isn't part of SETLOG's cloud sync or backups; use Coach's backup button.
 - Bodyweight exercises use Coach's 7-day average weight from around the workout date. If there was no weigh-in in the 30 days before, they use the weight typed in Settings.
 - Optional AI-generated routines (needs your own Anthropic API key when run outside Claude — see Settings)
 
