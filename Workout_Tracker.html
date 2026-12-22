@@ -1166,6 +1166,7 @@
   }
 
   function render() {
+    coachData = undefined;
     setNav();
     if (currentView === "workout") renderWorkout();
     else if (currentView === "exercises") renderExercises();
@@ -1197,6 +1198,10 @@
     } catch (e) { wakeLockPending = false; }
   }
   document.addEventListener("visibilitychange", syncWakeLock);
+  // Coach was updated in another tab
+  window.addEventListener("storage", (e) => {
+    if ((e.key === "coach_v1" || e.key === "macroscale_v1") && currentView === "progress") render();
+  });
 
   document.querySelectorAll(".wt-navbtn").forEach(b => {
     b.addEventListener("click", () => { currentView = b.dataset.view; render(); });
@@ -1845,6 +1850,97 @@
     render();
   }
 
+  // ---------- BODY DATA FROM COACH ----------
+  // Coach (zach-personal/coach) and MacroScale share this browser's storage. SETLOG only reads it,
+  // and never puts it in cloud sync or backups.
+  const COACH_URL = "https://zachzc3.github.io/zach-personal/coach/";
+  const LB_PER_KG = 2.2046226;
+  let coachData; // read once per render
+
+  function dayKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function dayBack(key, n) {
+    const [y, m, d] = key.split("-").map(Number);
+    return dayKey(new Date(y, m - 1, d - n));
+  }
+
+  function loadCoach() {
+    if (coachData !== undefined) return coachData;
+    coachData = null;
+    const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+    const coach = read("coach_v1"), food = read("macroscale_v1");
+    const kg = {};
+    for (const [key, b] of Object.entries(coach.body || {})) if (b && b.kg > 0) kg[key] = b.kg;
+    // Same rule as Coach: a weight typed or cleared in MacroScale beats the scale file
+    const copied = food.coachWeights || {}, typed = food.weights || {};
+    for (const [key, v] of Object.entries(typed)) if (v > 0 && v !== copied[key]) kg[key] = v;
+    for (const [key, v] of Object.entries(copied)) if (typed[key] == null && kg[key] === v) delete kg[key];
+    const steps = {};
+    for (const [key, a] of Object.entries(coach.activity || {})) if (a && a.steps != null) steps[key] = a.steps;
+    const bp = (Array.isArray(coach.bp) ? coach.bp : []).slice()
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.minutes || 0) - (b.minutes || 0));
+    const waist = {};
+    for (const [key, t] of Object.entries(coach.tape || {})) if (t && t.waist > 0) waist[key] = t.waist;
+    if (Object.keys(kg).length || Object.keys(steps).length || Object.keys(waist).length || bp.length) {
+      coachData = { kg, steps, waist, bp, metric: food.profile?.unitSystem === "metric" };
+    }
+    return coachData;
+  }
+
+  function weekAverage(byDay, end) {
+    const vals = [];
+    for (let i = 0; i < 7; i++) { const v = byDay[dayBack(end, i)]; if (v != null) vals.push(v); }
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  }
+
+  // Body weight in lb around a workout: Coach's 7-day average if there's a weigh-in from
+  // the 30 days before it, otherwise the number typed in Settings.
+  function bodyWeightFor(iso) {
+    const coach = loadCoach();
+    if (coach) {
+      let key = dayKey(new Date(iso));
+      for (let i = 0; i <= 30; i++, key = dayBack(key, 1)) {
+        if (coach.kg[key] != null) return Math.round(weekAverage(coach.kg, key) * LB_PER_KG);
+      }
+    }
+    return (profile && profile.bodyweight) || 0;
+  }
+
+  function renderBodyCard() {
+    const coach = loadCoach();
+    const link = (text) => `<a class="wt-btn wt-btn-ghost wt-btn-sm" style="display:inline-flex;align-items:center;min-height:44px;margin-top:10px;text-decoration:none;" href="${COACH_URL}">${text}</a>`;
+    if (!coach) {
+      return `<div class="wt-settings-card"><div class="wt-settings-title">Body</div>
+        <div class="wt-settings-sub">Add your scale, Garmin, tape measure and blood pressure data in Coach, using this same browser, and it will show here.</div>${link("Open Coach")}</div>`;
+    }
+    const today = dayKey(new Date());
+    const latest = (byDay) => Object.keys(byDay).filter(k => k <= today).sort().pop();
+    const when = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric", ...(y === new Date().getFullYear() ? {} : { year: "numeric" }) }); };
+    const one = (n) => n.toFixed(1).replace(/\.0$/, "");
+    const rows = [];
+    const w = latest(coach.kg), st = latest(coach.steps), wa = latest(coach.waist);
+    if (w) {
+      const now = weekAverage(coach.kg, w), before = weekAverage(coach.kg, dayBack(w, 28));
+      const conv = (v) => coach.metric ? v : v * LB_PER_KG, unit = coach.metric ? "kg" : "lb";
+      const diff = before == null ? null : conv(now) - conv(before);
+      rows.push(["Weight", `${one(conv(now))} ${unit}`, `7-day average${diff == null ? "" : Math.abs(diff) < 0.05 ? ", same as 4 weeks earlier" : `, ${diff > 0 ? "up" : "down"} ${one(Math.abs(diff))} in 4 weeks`}. ${when(w)}`]);
+    }
+    if (wa) rows.push(["Waist", coach.metric ? `${one(coach.waist[wa])} cm` : `${one(coach.waist[wa] / 2.54)} in`, when(wa)]);
+    if (st) rows.push(["Steps", Math.round(weekAverage(coach.steps, st)).toLocaleString(), `a day, 7-day average. ${when(st)}`]);
+    const bp = coach.bp.filter(r => r.date <= today), last = bp[bp.length - 1];
+    if (last) {
+      const week = bp.filter(r => r.date > dayBack(last.date, 7));
+      const avg = (k) => Math.round(week.reduce((a, r) => a + r[k], 0) / week.length);
+      rows.push(["Blood pressure", `${avg("sys")}/${avg("dia")}`, `average of ${week.length} reading${week.length === 1 ? "" : "s"}. ${when(last.date)}`]);
+    }
+    return `<div class="wt-settings-card"><div class="wt-settings-title">Body</div>
+      ${rows.map(([name, value, note]) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;">
+        <div>${name}<div class="wt-settings-sub" style="margin:0;">${escapeHtml(note)}</div></div>
+        <strong style="white-space:nowrap;font-size:17px;">${escapeHtml(value)}</strong></div>`).join("")}
+      ${link("Details and charts in Coach")}</div>`;
+  }
+
   function sessionStats(s) {
     let totalWeight = 0, totalSets = 0, cardioMin = 0, cardioMi = 0;
     s.exercises.forEach(e => {
@@ -1856,7 +1952,7 @@
         } else {
           totalSets++;
           if (e.usesWeight) totalWeight += (set.reps || 0) * (set.weight || 0);
-          else if (profile && profile.bodyweight) totalWeight += (set.reps || 0) * profile.bodyweight;
+          else totalWeight += (set.reps || 0) * bodyWeightFor(s.date);
         }
       });
     });
@@ -2795,7 +2891,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
 
   function renderProgress() {
     if (!sessions.length) {
-      $view.innerHTML = (active ? renderWeeklyMuscleCard() : "") + `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
+      $view.innerHTML = renderBodyCard() + (active ? renderWeeklyMuscleCard() : "") + `<div class="wt-empty"><div class="wt-empty-title">Nothing to show yet</div>Finish a few workouts and your trends will show up here.</div>`;
       return;
     }
     const recent = sessions.slice(0, 10).slice().reverse(); // oldest to newest, last 10
@@ -2811,7 +2907,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       Math.max(1, sessions.map(s => sessionStats(s).durationMin).filter(Boolean).length)
     );
 
-    let html = renderWeeklyMuscleCard() + `
+    let html = renderBodyCard() + renderWeeklyMuscleCard() + `
       <div class="wt-settings-card">
         <div class="wt-settings-title">All-Time</div>
         <div class="wt-settings-sub">
@@ -2947,7 +3043,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
 
       <div class="wt-settings-card">
         <div class="wt-settings-title">Body weight (lb)</div>
-        <div class="wt-settings-sub">Used to estimate weight moved on bodyweight exercises (push-ups, etc.) as reps × body weight. Just for that math — not tracked over time.</div>
+        <div class="wt-settings-sub">Used to estimate weight moved on bodyweight exercises (push-ups, etc.) as reps × body weight. If Coach has a weigh-in from the 30 days before a workout, that is used instead.</div>
         <input id="wt-set-bodyweight" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:15px;padding:10px 12px;font-family:var(--font);"
           type="number" value="${profile && profile.bodyweight ? profile.bodyweight : ""}" placeholder="e.g. 180">
         <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-set-bodyweight-save" style="margin-top:10px;">Save Body Weight</button>
