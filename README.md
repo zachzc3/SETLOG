@@ -4,7 +4,7 @@ A personal workout logging app built around one gym, one set of equipment, and r
 
 ## Run it
 
-Just open `Workout_Tracker.html` in a browser — no build step, no dependencies. Data is saved to that browser's `localStorage` when run outside Claude (see `Workout_App_Technical_Reference.md` for how the storage shim works).
+Just open `Workout_Tracker.html` in a browser — no build step, no dependencies. Data is saved to that browser's `localStorage` when run outside Claude, and copied to your other devices if you sign in ([Fitness](https://github.com/zachzc3/zach-personal/tree/main/fitness)) (see `Workout_App_Technical_Reference.md` for how the storage shim works).
 
 ## Features
 
@@ -15,7 +15,7 @@ Just open `Workout_Tracker.html` in a browser — no build step, no dependencies
 - Cardio mode (duration/distance) alongside strength exercises
 - Progress charts, full history, text-based backup/restore
 - **Body view on Progress (`#body`)**: weight, steps, blood pressure, waist, body fat, calories eaten and the last workout on one screen, with a chart for each. The data is shared with [Coach](https://zachzc3.github.io/zach-personal/coach/) and [MacroScale](https://zachzc3.github.io/zach-personal/macro-tracker/) when they are opened in the same browser.
-- **Add Today's Numbers**: saves weight, blood pressure, pulse and waist into Coach's data (`coach_v1`), so they appear in all three. Scale and Garmin files are still added in Coach. Body data isn't part of SETLOG's cloud sync or backups; use Coach's backup button.
+- **Add Today's Numbers**: saves weight, blood pressure, pulse and waist into Coach's data (`coach_v1`), so they appear in all three. Scale and Garmin files are still added in Coach. Body data isn't part of SETLOG's own backup file; use Coach's backup button.
 - Bodyweight exercises use Coach's 7-day average weight from around the workout date. If there was no weigh-in in the 30 days before, they use the weight typed in Settings.
 - Optional AI-generated routines (needs your own Anthropic API key when run outside Claude — see Settings)
 
