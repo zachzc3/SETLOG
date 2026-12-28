@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co https://api.anthropic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="theme-color" content="#0B0E14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1071,6 +1072,7 @@
     const s = Math.floor(sec % 60);
     return m + ":" + String(s).padStart(2, "0");
   }
+  let sessionKey = ""; // the API key, never saved
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
@@ -1280,9 +1282,9 @@
                 <div class="wt-lib-meta">${t.exerciseIds.length} exercise${t.exerciseIds.length === 1 ? "" : "s"}</div>
               </div>
               <div class="wt-lib-actions">
-                <button class="wt-btn wt-btn-primary wt-btn-sm" data-start-tpl="${t.id}">Start</button>
-                <button class="wt-iconbtn" data-edit-tpl="${t.id}">✎</button>
-                <button class="wt-iconbtn" data-del-tpl="${t.id}">✕</button>
+                <button class="wt-btn wt-btn-primary wt-btn-sm" data-start-tpl="${escapeHtml(t.id)}">Start</button>
+                <button class="wt-iconbtn" data-edit-tpl="${escapeHtml(t.id)}">✎</button>
+                <button class="wt-iconbtn" data-del-tpl="${escapeHtml(t.id)}">✕</button>
               </div>
             </div>
           </div>`;
@@ -1320,7 +1322,7 @@
         <option value="">${available.length ? "Add exercise…" : "All exercises added"}</option>
         ${groupLibraryForDisplay(available).map(({ group, exercises }) => `
           <optgroup label="${escapeHtml(group)}">
-            ${exercises.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join("")}
+            ${exercises.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join("")}
           </optgroup>
         `).join("")}
       </select>
@@ -1329,7 +1331,7 @@
       html += `<div class="wt-addex-row">
         <select id="wt-add-tpl-select">
           <option value="">+ Add exercises from a template…</option>
-          ${templates.map(t => `<option value="${t.id}">${escapeHtml(t.name)} (${t.exerciseIds.length})</option>`).join("")}
+          ${templates.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${t.exerciseIds.length})</option>`).join("")}
         </select>
       </div>`;
     }
@@ -1342,7 +1344,7 @@
         <div class="wt-card-head">
           <div>
             <div class="wt-ex-name">${escapeHtml(ex.name)}</div>
-            <div class="wt-ex-target">${ex.sets.filter(s => !s.isWarmup).length} sets · target ${ex.mode === "cardio" ? `${ex.targetDurationMin}min/${ex.targetDistanceMi}mi` : `${ex.targetReps} reps${ex.usesWeight && ex.targetWeight ? " · " + ex.targetWeight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s</div>
+            <div class="wt-ex-target">${ex.sets.filter(s => !s.isWarmup).length} sets · target ${ex.mode === "cardio" ? `${escapeHtml(ex.targetDurationMin)}min/${escapeHtml(ex.targetDistanceMi)}mi` : `${escapeHtml(ex.targetReps)} reps${ex.usesWeight && ex.targetWeight ? " · " + escapeHtml(ex.targetWeight) + " lb" : ""}`} · rest ${escapeHtml(ex.restSets)}s/${escapeHtml(ex.restNext)}s</div>
           </div>
           <div class="wt-ex-actions">
             ${ex.mode !== "cardio" && ex.usesWeight ? `<button class="wt-iconbtn" data-plate-ex="${exIdx}" title="Plate calculator" aria-label="Plate calculator">🏋</button>` : ""}
@@ -1362,22 +1364,22 @@
           <div class="wt-field">
             <label>Min${lp ? lastTag(lp.durationMin, "") : ""}</label>
             <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="durationMin"
-              value="${s.durationMin}" ${s.done ? "disabled" : ""}>
+              value="${escapeHtml(s.durationMin)}" ${s.done ? "disabled" : ""}>
           </div>
           <div class="wt-field">
             <label>Miles${lp ? lastTag(lp.distanceMi, "") : ""}</label>
             <input type="number" inputmode="decimal" step="0.01" data-ex="${exIdx}" data-set="${setIdx}" data-field="distanceMi"
-              value="${s.distanceMi}" ${s.done ? "disabled" : ""}>
+              value="${escapeHtml(s.distanceMi)}" ${s.done ? "disabled" : ""}>
           </div>` : `
           <div class="wt-field">
             <label>Reps${lp ? lastTag(lp.reps, "") : ""}</label>
             <input type="number" inputmode="numeric" data-ex="${exIdx}" data-set="${setIdx}" data-field="reps"
-              value="${s.reps}" ${s.done ? "disabled" : ""}>
+              value="${escapeHtml(s.reps)}" ${s.done ? "disabled" : ""}>
           </div>
           ${ex.usesWeight ? `<div class="wt-field">
             <label>Lbs${lp ? lastTag(lp.weight, "") : ""}</label>
             <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight"
-              value="${s.weight}" ${s.done ? "disabled" : ""}>
+              value="${escapeHtml(s.weight)}" ${s.done ? "disabled" : ""}>
           </div>` : ""}`}
           <button class="wt-logbtn" data-log="${exIdx}:${setIdx}" ${s.done || !isNext ? "disabled" : ""}>${s.done ? "✓" : "OK"}</button>
         </div>`;
@@ -1711,11 +1713,11 @@
           <div class="wt-form-row">
             <div>
               <label>Rest between sets (sec)</label>
-              <input type="number" id="wt-sessex-restsets" value="${ex.restSets}">
+              <input type="number" id="wt-sessex-restsets" value="${escapeHtml(ex.restSets)}">
             </div>
             <div>
               <label>Rest before next exercise (sec)</label>
-              <input type="number" id="wt-sessex-restnext" value="${ex.restNext}">
+              <input type="number" id="wt-sessex-restnext" value="${escapeHtml(ex.restNext)}">
             </div>
           </div>
           <div class="wt-modal-actions">
@@ -2074,7 +2076,7 @@
         if (coach.kg[key] != null) return Math.round(weekAverage(coach.kg, key) * LB_PER_KG);
       }
     }
-    return (profile && profile.bodyweight) || 0;
+    return Number(profile && profile.bodyweight) || 0;
   }
 
   function shortDay(key) {
@@ -2297,12 +2299,12 @@
       e.sets.forEach(set => {
         if (!set.done || set.isWarmup) return;
         if (e.mode === "cardio") {
-          cardioMin += set.durationMin || 0;
-          cardioMi += set.distanceMi || 0;
+          cardioMin += Number(set.durationMin) || 0;
+          cardioMi += Number(set.distanceMi) || 0;
         } else {
           totalSets++;
-          if (e.usesWeight) totalWeight += (set.reps || 0) * (set.weight || 0);
-          else totalWeight += (set.reps || 0) * bodyWeightFor(s.date);
+          if (e.usesWeight) totalWeight += (Number(set.reps) || 0) * (Number(set.weight) || 0);
+          else totalWeight += (Number(set.reps) || 0) * bodyWeightFor(s.date);
         }
       });
     });
@@ -2327,7 +2329,7 @@
       return `<div class="wt-inline-timer">
         <div class="wt-inline-timer-label">${label}</div>
         <div class="wt-inline-timer-row">
-          <input type="number" id="wt-inline-timer-secs" class="wt-inline-timer-secs" value="${restState.remaining}">
+          <input type="number" id="wt-inline-timer-secs" class="wt-inline-timer-secs" value="${escapeHtml(restState.remaining)}">
           <span style="color:var(--text-muted);font-size:12px;">sec</span>
           <button class="wt-btn wt-btn-primary wt-timer-btn" id="wt-inline-timer-start">Start</button>
           <button class="wt-btn wt-btn-ghost wt-timer-btn" id="wt-inline-timer-skip">Skip</button>
@@ -2448,13 +2450,13 @@
             <div class="wt-lib-head">
               <div>
                 <div class="wt-lib-name">${escapeHtml(ex.name)}${ex.day ? `<span class="wt-daybadge">${escapeHtml(ex.day)}</span>` : ""}</div>
-                <div class="wt-lib-meta">${ex.mode === "cardio" ? `${ex.sets} × ${ex.durationMin}min/${ex.distanceMi}mi` : `${ex.sets} × ${ex.reps}${ex.usesWeight ? " @ " + ex.weight + " lb" : ""}`} · rest ${ex.restSets}s/${ex.restNext}s${unavailable ? " · not at my gym" : ""}</div>
+                <div class="wt-lib-meta">${ex.mode === "cardio" ? `${escapeHtml(ex.sets)} × ${escapeHtml(ex.durationMin)}min/${escapeHtml(ex.distanceMi)}mi` : `${escapeHtml(ex.sets)} × ${escapeHtml(ex.reps)}${ex.usesWeight ? " @ " + escapeHtml(ex.weight) + " lb" : ""}`} · rest ${escapeHtml(ex.restSets)}s/${escapeHtml(ex.restNext)}s${unavailable ? " · not at my gym" : ""}</div>
               </div>
               <div class="wt-lib-actions">
-                <button class="wt-iconbtn" data-avail="${ex.id}" title="${unavailable ? "Not at my gym — tap to mark available" : "Available at my gym — tap to mark unavailable"}" ${unavailable ? "" : 'style="color:var(--accent);"'}>${unavailable ? "⊘" : "✓"}</button>
-                <button class="wt-iconbtn" data-guide="${ex.id}" title="How to / video">📖</button>
-                <button class="wt-iconbtn" data-edit="${ex.id}">✎</button>
-                <button class="wt-iconbtn" data-del="${ex.id}">✕</button>
+                <button class="wt-iconbtn" data-avail="${escapeHtml(ex.id)}" title="${unavailable ? "Not at my gym — tap to mark available" : "Available at my gym — tap to mark unavailable"}" ${unavailable ? "" : 'style="color:var(--accent);"'}>${unavailable ? "⊘" : "✓"}</button>
+                <button class="wt-iconbtn" data-guide="${escapeHtml(ex.id)}" title="How to / video">📖</button>
+                <button class="wt-iconbtn" data-edit="${escapeHtml(ex.id)}">✎</button>
+                <button class="wt-iconbtn" data-del="${escapeHtml(ex.id)}">✕</button>
               </div>
             </div>
           </div>`;
@@ -2544,33 +2546,33 @@
             <div class="wt-form-row">
               <div>
                 <label>Sets</label>
-                <input type="number" id="wt-f-sets" value="${ex.sets}">
+                <input type="number" id="wt-f-sets" value="${escapeHtml(ex.sets)}">
               </div>
               <div id="wt-f-reps-wrap" class="${mode === "cardio" ? "wt-hidden" : ""}">
                 <label>Reps</label>
-                <input type="number" id="wt-f-reps" value="${ex.reps || 10}">
+                <input type="number" id="wt-f-reps" value="${escapeHtml(ex.reps || 10)}">
               </div>
               <div id="wt-f-weight-wrap" class="${mode === "cardio" ? "wt-hidden" : ""}">
                 <label>Weight (lb)</label>
-                <input type="number" id="wt-f-weight" value="${ex.weight || 0}">
+                <input type="number" id="wt-f-weight" value="${escapeHtml(ex.weight || 0)}">
               </div>
               <div id="wt-f-duration-wrap" class="${mode === "strength" ? "wt-hidden" : ""}">
                 <label>Duration (min)</label>
-                <input type="number" id="wt-f-duration" value="${ex.durationMin || 20}">
+                <input type="number" id="wt-f-duration" value="${escapeHtml(ex.durationMin || 20)}">
               </div>
               <div id="wt-f-distance-wrap" class="${mode === "strength" ? "wt-hidden" : ""}">
                 <label>Distance (mi)</label>
-                <input type="number" step="0.1" id="wt-f-distance" value="${ex.distanceMi || 1}">
+                <input type="number" step="0.1" id="wt-f-distance" value="${escapeHtml(ex.distanceMi || 1)}">
               </div>
             </div>
             <div class="wt-form-row">
               <div>
                 <label>Rest between sets (sec)</label>
-                <input type="number" id="wt-f-restsets" value="${ex.restSets}">
+                <input type="number" id="wt-f-restsets" value="${escapeHtml(ex.restSets)}">
               </div>
               <div>
                 <label>Rest before next exercise (sec)</label>
-                <input type="number" id="wt-f-restnext" value="${ex.restNext}">
+                <input type="number" id="wt-f-restnext" value="${escapeHtml(ex.restNext)}">
               </div>
             </div>
           </div>
@@ -2716,9 +2718,10 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     try {
       const headers = { "Content-Type": "application/json" };
       // Inside the Claude artifact runtime, no key is needed — the platform injects auth invisibly.
-      // Running standalone (e.g. GitHub Pages), a key saved in Settings is required for this to work.
-      if (profile && profile.anthropicKey) {
-        headers["x-api-key"] = profile.anthropicKey;
+      // Running standalone (e.g. GitHub Pages), a key entered in Settings is required for this to work.
+      const key = sessionKey || (profile && profile.anthropicKey);
+      if (key) {
+        headers["x-api-key"] = key;
         headers["anthropic-dangerous-direct-browser-access"] = "true";
       }
       const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -2836,7 +2839,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
               <div class="wt-settings-title" style="margin:14px 0 4px;">${escapeHtml(group)}</div>
               ${exercises.map(e => `
                 <label class="wt-ai-preview-item">
-                  <input type="checkbox" data-tpl-ex="${e.id}" ${tplSelectedOrder.includes(e.id) ? "checked" : ""}>
+                  <input type="checkbox" data-tpl-ex="${escapeHtml(e.id)}" ${tplSelectedOrder.includes(e.id) ? "checked" : ""}>
                   <div class="wt-ai-preview-name">${escapeHtml(e.name)}</div>
                 </label>
               `).join("")}
@@ -2924,7 +2927,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
             </div>
             <div>
               <label>Target weight (lb)</label>
-              <input type="number" id="wt-plate-target" value="${prefillTarget || 0}">
+              <input type="number" id="wt-plate-target" value="${escapeHtml(prefillTarget || 0)}">
             </div>
           </div>
           <div id="wt-plate-result" style="margin-top:16px;"></div>
@@ -3016,15 +3019,15 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       if (stats.durationMin) parts.push(`${stats.durationMin} min`);
       if (!parts.length) parts.push(`${s.exercises.length} exercise${s.exercises.length === 1 ? "" : "s"}`);
       const isOpen = expandedHistoryIds.has(s.id);
-      html += `<div class="wt-hist-card" data-hist-toggle="${s.id}" style="cursor:pointer;">
+      html += `<div class="wt-hist-card" data-hist-toggle="${escapeHtml(s.id)}" style="cursor:pointer;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div>
             <div class="wt-hist-date">${isOpen ? "▾" : "▸"} ${fmtDate(d)}</div>
-            <div class="wt-hist-sub">${parts.join(" · ")}</div>
+            <div class="wt-hist-sub">${escapeHtml(parts.join(" · "))}</div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button class="wt-iconbtn" data-hist-duration="${s.id}" title="Edit duration">⏱</button>
-            <button class="wt-iconbtn" data-hist-delete="${s.id}" title="Delete session">✕</button>
+            <button class="wt-iconbtn" data-hist-duration="${escapeHtml(s.id)}" title="Edit duration">⏱</button>
+            <button class="wt-iconbtn" data-hist-delete="${escapeHtml(s.id)}" title="Delete session">✕</button>
           </div>
         </div>`;
       if (isOpen) {
@@ -3034,8 +3037,8 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
           html += `<div class="wt-hist-ex">
             <div class="wt-hist-ex-name">${escapeHtml(e.name)}</div>
             <div class="wt-hist-set">${e.mode === "cardio"
-              ? loggedSets.map(x => `${x.durationMin}min / ${x.distanceMi}mi`).join(" · ")
-              : loggedSets.map(x => (x.isWarmup ? "W: " : "") + (e.usesWeight ? `${x.reps}×${x.weight}lb` : `${x.reps} reps`) + (x.isPR ? " 🏆" : "")).join(" · ")}</div>
+              ? loggedSets.map(x => `${escapeHtml(x.durationMin)}min / ${escapeHtml(x.distanceMi)}mi`).join(" · ")
+              : loggedSets.map(x => (x.isWarmup ? "W: " : "") + (e.usesWeight ? `${escapeHtml(x.reps)}×${escapeHtml(x.weight)}lb` : `${escapeHtml(x.reps)} reps`) + (x.isPR ? " 🏆" : "")).join(" · ")}</div>
           </div>`;
         });
       }
@@ -3084,7 +3087,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
           <div class="wt-form">
             <div>
               <label>Duration (min)</label>
-              <input type="number" inputmode="numeric" min="1" id="wt-dur-input" value="${current}">
+              <input type="number" inputmode="numeric" min="1" id="wt-dur-input" value="${escapeHtml(current)}">
             </div>
           </div>
           <div class="wt-modal-actions">
@@ -3292,7 +3295,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
           if (e.name !== name) return;
           const loggedSets = e.sets.filter(x => x.done);
           if (!loggedSets.length) return;
-          const topWeight = e.usesWeight ? Math.max(...loggedSets.map(x => x.weight || 0)) : null;
+          const topWeight = e.usesWeight ? Math.max(...loggedSets.map(x => Number(x.weight) || 0)) : null;
           points.push(topWeight);
         });
       });
@@ -3309,7 +3312,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     if (prs.length) {
       html += `<div class="wt-settings-card">
         <div class="wt-settings-title">🏆 Personal Records</div>
-        ${prs.map(p => `<div class="wt-hist-sub" style="padding:4px 0;">${escapeHtml(p.name)} — <strong style="color:var(--text);">${p.usesWeight ? p.val + " lb" : p.val + " reps"}</strong></div>`).join("")}
+        ${prs.map(p => `<div class="wt-hist-sub" style="padding:4px 0;">${escapeHtml(p.name)} — <strong style="color:var(--text);">${escapeHtml(p.usesWeight ? p.val + " lb" : p.val + " reps")}</strong></div>`).join("")}
       </div>`;
     }
 
@@ -3378,7 +3381,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         <div class="wt-settings-title">Body weight (lb)</div>
         <div class="wt-settings-sub">Used to estimate weight moved on bodyweight exercises (push-ups, etc.) as reps × body weight. If Coach has a weigh-in from the 30 days before a workout, that is used instead.</div>
         <input id="wt-set-bodyweight" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:15px;padding:10px 12px;font-family:var(--font);"
-          type="number" value="${profile && profile.bodyweight ? profile.bodyweight : ""}" placeholder="e.g. 180">
+          type="number" value="${escapeHtml(profile && profile.bodyweight ? profile.bodyweight : "")}" placeholder="e.g. 180">
         <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-set-bodyweight-save" style="margin-top:10px;">Save Body Weight</button>
       </div>
 
@@ -3431,11 +3434,13 @@ Lat Pulldown	https://youtube.com/..."></textarea>
       </div>
 
       <div class="wt-settings-card">
-        <div class="wt-settings-title">Anthropic API Key (for standalone hosting only)</div>
-        <div class="wt-settings-sub">Leave blank inside the Claude app — the AI Trainer already works without one here. Only needed if you're running this app from somewhere outside Claude (e.g. GitHub Pages), where there's no built-in key. If you set one, it's stored only in this browser and sent directly from the page — don't share this link or device while a key is saved here.</div>
-        <input id="wt-set-apikey" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:14px;padding:10px 12px;font-family:var(--font);"
-          type="password" value="${profile && profile.anthropicKey ? profile.anthropicKey : ""}" placeholder="sk-ant-...">
-        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-set-apikey-save" style="margin-top:10px;">Save Key</button>
+        <div class="wt-settings-title">Anthropic API key for AI Trainer</div>
+        <div class="wt-settings-sub">Only AI Trainer needs this. It's kept until you close or reload the page, isn't saved, and goes straight to Anthropic.</div>
+        ${profile && profile.anthropicKey ? `<div class="wt-settings-sub" id="wt-saved-key">A key from an earlier version is saved in this browser. AI Trainer still uses it, but other pages on this site could read it. Removing it is safer.</div>
+        <button class="wt-btn wt-btn-danger wt-btn-sm" id="wt-remove-key" style="margin-bottom:12px;">Remove Saved Key</button>` : ""}
+        <input id="wt-set-apikey" aria-label="Anthropic API key" autocomplete="off" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:14px;padding:10px 12px;font-family:var(--font);"
+          type="password" placeholder="${sessionKey ? "A key is in use until you close the page" : "sk-ant-..."}">
+        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-set-apikey-save" style="margin-top:10px;">Use Key for Now</button>
       </div>
 
       <div class="wt-settings-card">
@@ -3588,8 +3593,16 @@ Lat Pulldown	https://youtube.com/..."></textarea>
 
     document.getElementById("wt-set-apikey-save").addEventListener("click", async () => {
       const key = document.getElementById("wt-set-apikey").value.trim();
-      profile = { ...(profile || {}), anthropicKey: key };
-      if (await saveProfile()) showToast(key ? "API key saved" : "API key cleared");
+      sessionKey = key;
+      showToast(key ? "Key ready until you close the page" : "Key cleared");
+      render();
+    });
+    document.getElementById("wt-remove-key")?.addEventListener("click", async () => {
+      if (!confirm("Remove the saved key from this browser? You'll need to enter a key again to use AI Trainer.")) return;
+      const was = profile;
+      profile = { ...profile };
+      delete profile.anthropicKey;
+      if (await saveProfile()) showToast("Saved key removed"); else profile = was;
       render();
     });
 
@@ -3618,6 +3631,19 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         : `The ${what} didn't work, so nothing was changed. This browser may be out of storage.`);
     }
 
+    // Checks every record before anything is replaced. Returns what is wrong, or "".
+    function backupProblem(b) {
+      const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v);
+      const number = v => v == null || v === "" || (typeof v !== "object" && typeof v !== "boolean" && Number.isFinite(Number(v)));
+      const numbers = (o, keys) => keys.every(k => number(o[k]));
+      const ids = list => { const seen = new Set(); return list.every(x => { const id = isObj(x) && String(x.id ?? ""); if (!id || !/^[^<>"'&\s]{1,120}$/.test(id) || seen.has(id)) return false; seen.add(id); return true; }); };
+      const size = ["sets", "reps", "weight", "durationMin", "distanceMi", "restSets", "restNext"];
+      if (!ids(b.library) || !b.library.every(e => typeof e.name === "string" && numbers(e, size))) return "exercises";
+      if (!ids(b.sessions) || !b.sessions.every(s => !isNaN(new Date(s.date)) && s.date && number(s.durationOverride) && Array.isArray(s.exercises) && s.exercises.every(e => isObj(e) && typeof e.name === "string" && Array.isArray(e.sets) && e.sets.every(x => isObj(x) && numbers(x, ["reps", "weight", "durationMin", "distanceMi"]))))) return "workouts";
+      if (b.templates !== undefined && !(Array.isArray(b.templates) && ids(b.templates) && b.templates.every(t => typeof t.name === "string" && Array.isArray(t.exerciseIds)))) return "templates";
+      return "";
+    }
+
     async function restoreFromText(raw) {
       raw = (raw || "").trim();
       if (!raw) return;
@@ -3627,8 +3653,10 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         if (!Array.isArray(parsed.library) || !Array.isArray(parsed.sessions)) {
           throw new Error("Missing library or sessions array");
         }
+        const bad = backupProblem(parsed);
+        if (bad) throw new Error(bad);
       } catch (e) {
-        showToast("That didn't look like a valid backup");
+        showToast(["exercises", "workouts", "templates"].includes(e.message) ? `The ${e.message} in that backup don't look right, so nothing was changed` : "That didn't look like a valid backup");
         return;
       }
       const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleDateString() : "an unknown date";
@@ -3725,9 +3753,8 @@ Lat Pulldown	https://youtube.com/..."></textarea>
   }
 
   function escapeHtml(str) {
-    const d = document.createElement("div");
-    d.textContent = str;
-    return d.innerHTML;
+    // Quotes too, because saved text also goes inside attributes
+    return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   // ---------- init ----------
