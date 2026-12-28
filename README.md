@@ -25,7 +25,7 @@ Finishing a workout writes it to History first and clears the open copy after. I
 
 ## Tests
 
-`node --test tests/finish.test.mjs` runs the page's own code with made-up data and no network. `tests/fake-page.mjs` is the stand-in browser, and zach-personal has a copy of it.
+`node --test tests/*.test.mjs` runs the page's own code with made-up data and no network. `tests/fake-page.mjs` is the stand-in browser, and zach-personal has a copy of it.
 
 ## Docs
 

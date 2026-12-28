@@ -291,6 +291,7 @@
     position: relative;
     cursor: pointer;
     flex-shrink: 0;
+    padding: 0; border: 0;
   }
   .wt-switch.on { background: var(--accent); }
   .wt-switch::after {
@@ -354,6 +355,9 @@
     padding: 14px 16px;
     margin-bottom: 10px;
   }
+  .wt-hist-open { flex: 1; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .wt-hist-open span { display: block; } .wt-hist-open .wt-hist-date span { display: inline; }
+  .wt-hist-open:focus-visible, .wt-switch:focus-visible, .wt-cal-cell:focus-visible, .wt-iconbtn:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
   .wt-hist-date { font-weight: 800; font-size: 14px; }
   .wt-hist-sub { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
   .wt-hist-ex { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
@@ -2537,11 +2541,11 @@
             </div>
             <div class="wt-toggle-row">
               <span>Available at my gym</span>
-              <div class="wt-switch ${ex.available === false ? "" : "on"}" id="wt-f-available"></div>
+              <button type="button" role="switch" aria-label="Available at my gym" aria-checked="${ex.available !== false}" class="wt-switch ${ex.available === false ? "" : "on"}" id="wt-f-available"></button>
             </div>
             <div class="wt-toggle-row ${mode === "cardio" ? "wt-hidden" : ""}" id="wt-f-usesweight-row">
               <span>Uses weight</span>
-              <div class="wt-switch ${ex.usesWeight ? "on" : ""}" id="wt-f-usesweight"></div>
+              <button type="button" role="switch" aria-label="Uses weight" aria-checked="${!!ex.usesWeight}" class="wt-switch ${ex.usesWeight ? "on" : ""}" id="wt-f-usesweight"></button>
             </div>
             <div class="wt-form-row">
               <div>
@@ -2584,9 +2588,9 @@
       </div>`;
 
     const sw = document.getElementById("wt-f-usesweight");
-    sw.addEventListener("click", () => sw.classList.toggle("on"));
+    sw.addEventListener("click", () => sw.setAttribute("aria-checked", String(sw.classList.toggle("on"))));
     const availSw = document.getElementById("wt-f-available");
-    availSw.addEventListener("click", () => availSw.classList.toggle("on"));
+    availSw.addEventListener("click", () => availSw.setAttribute("aria-checked", String(availSw.classList.toggle("on"))));
 
     document.getElementById("wt-f-mode").addEventListener("change", (e) => {
       const isCardio = e.target.value === "cardio";
@@ -3021,10 +3025,10 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       const isOpen = expandedHistoryIds.has(s.id);
       html += `<div class="wt-hist-card" data-hist-toggle="${escapeHtml(s.id)}" style="cursor:pointer;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div>
-            <div class="wt-hist-date">${isOpen ? "▾" : "▸"} ${fmtDate(d)}</div>
-            <div class="wt-hist-sub">${escapeHtml(parts.join(" · "))}</div>
-          </div>
+          <button type="button" class="wt-hist-open" aria-expanded="${isOpen}">
+            <span class="wt-hist-date"><span aria-hidden="true">${isOpen ? "▾" : "▸"}</span> ${fmtDate(d)}</span>
+            <span class="wt-hist-sub">${escapeHtml(parts.join(" · "))}</span>
+          </button>
           <div style="display:flex;gap:6px;">
             <button class="wt-iconbtn" data-hist-duration="${escapeHtml(s.id)}" title="Edit duration">⏱</button>
             <button class="wt-iconbtn" data-hist-delete="${escapeHtml(s.id)}" title="Delete session">✕</button>
@@ -3069,7 +3073,10 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         const id = card.dataset.histToggle;
         if (expandedHistoryIds.has(id)) expandedHistoryIds.delete(id);
         else expandedHistoryIds.add(id);
+        const keyboard = card.contains(document.activeElement);
         render();
+        // The list was redrawn, so put the keyboard back where it was
+        if (keyboard) [...document.querySelectorAll("[data-hist-toggle]")].find(c => c.dataset.histToggle === id)?.querySelector(".wt-hist-open")?.focus({ preventScroll: true });
       });
     });
   }
@@ -3156,7 +3163,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         const dayNum = i + 1;
         const key = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(dayNum).padStart(2, "0");
         const data = byDate[key];
-        return `<div class="wt-cal-cell ${data ? "wt-cal-has-data" : ""}" ${data ? `data-cal-date="${key}"` : ""}>
+        return `<div class="wt-cal-cell ${data ? "wt-cal-has-data" : ""}" ${data ? `data-cal-date="${key}" role="button" tabindex="0"` : ""}>
           <div class="wt-cal-daynum">${dayNum}</div>
           ${data ? `
             ${data.weight > 0 ? `<div class="wt-cal-stat">${fmtCompactNum(data.weight)}lb</div>` : ""}
@@ -3176,6 +3183,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         historyViewMode = "list";
         render();
       });
+      cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cell.click(); } });
     });
   }
 
