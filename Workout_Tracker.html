@@ -389,50 +389,6 @@
   .wt-cal-daynum { font-weight: 800; font-size: 11px; color: var(--text); }
   .wt-cal-stat { color: var(--accent); font-weight: 700; font-size: 9px; line-height: 1.25; margin-top: 2px; }
 
-  /* Inline rest timer */
-  .wt-inline-timer {
-    background: var(--surface-2);
-    border: 1px solid var(--accent-dim);
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin: 10px 0 0;
-  }
-  .wt-inline-timer-label {
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 800;
-    margin-bottom: 8px;
-  }
-  .wt-inline-timer-count {
-    font-size: 34px;
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-    color: var(--text);
-  }
-  .wt-inline-timer-next {
-    color: var(--text-muted);
-    font-size: 12px;
-    margin: 4px 0 10px;
-  }
-  .wt-inline-timer-row, .wt-inline-timer-actions {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .wt-inline-timer-secs {
-    width: 66px;
-    font-family: var(--font);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 700;
-    padding: 8px 10px;
-    text-align: center;
-  }
 
   /* Settings tab */
   .wt-settings-card {
@@ -623,7 +579,6 @@
   .wt-restbar-count { font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .wt-restbar-next { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wt-restbar .wt-btn { min-height: 56px; min-width: 76px; padding: 12px 16px; font-size: 17px; font-weight: 800; border-radius: 12px; }
-  .wt-timer-btn { min-height: 52px; min-width: 88px; padding: 12px 18px; font-size: 17px; font-weight: 800; border-radius: 12px; }
   .wt-pr-note { margin: 6px 0 0 34px; font-size: 12px; font-weight: 800; color: var(--accent); }
   .wt-setrow.wt-set-pr .wt-setnum { background: var(--accent); color: #1A1200; }
   .wt-next-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--accent-dim); font-size: 13px; }
@@ -673,13 +628,53 @@
   .wt-cancel-btn { margin-top: 10px; color: var(--text-muted); }
 
   .wt-hidden { display: none !important; }
+  #wt-show-nav[hidden] {display:none}
+  .wt-training .wt-topbar {display:flex; align-items:center; justify-content:space-between}
+  .wt-training #wt-datestr {display:none}
+  .wt-training #wt-elapsed-timer {font-size:17px}
+  .wt-meter {font-size:13px; color:var(--text-muted); font-weight:600}
+  .wt-meter progress {display:block; width:100%; height:10px; accent-color:var(--accent); margin:6px 0 12px}
+  #wt-pick {margin-bottom:12px}
+  .wt-picker-head, .wt-adjust, .wt-effort {display:flex; gap:6px; align-items:center}
+  .wt-picker-head {position:sticky; top:0; background:var(--surface); padding-bottom:10px}
+  #wt-find, .wt-effort select {background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:9px; font:inherit; padding:10px; min-width:0}
+  #wt-find {flex:1; font-size:16px}
+  #wt-results {display:grid; gap:6px}
+  #wt-results button {display:flex; justify-content:space-between; align-items:center; text-align:left; gap:8px}
+  #wt-results small {color:var(--text-muted)}
+  .wt-session-card {scroll-margin-top:80px}
+  .wt-session-card summary {cursor:pointer; font-weight:700; color:var(--good); padding:8px 0}
+  .wt-session-card .wt-card-head {display:block}
+  .wt-ex-actions {margin-top:10px}
+  .wt-ex-actions .wt-iconbtn {flex:1; font:600 13px var(--font); height:38px}
+  .wt-setrow .wt-field {min-width:0}
+  .wt-setrow.wt-set-next {flex-wrap:wrap; background:var(--surface-2); padding:12px 10px; border:1px solid var(--accent-dim); border-radius:12px}
+  .wt-set-next .wt-field input {font-size:20px; background:var(--bg); text-align:center}
+  .wt-adjust,.wt-effort,.wt-set-next .wt-logbtn {flex:0 0 100%}
+  .wt-adjust .wt-btn {flex:1; padding:0; font-size:12px; background:var(--bg); min-height:42px}
+  .wt-effort {justify-content:space-between; font-size:13px; color:var(--text-muted)}
+  .wt-effort select {font-size:14px}
+  .wt-set-next .wt-logbtn {font-size:16px; border-radius:9px}
+  #wt-finish-btn {background:var(--good); color:#092316}
+  #wt-cancel-workout-btn {color:#ff9389}
+  body .wt-toast, body.wt-resting .wt-toast {bottom:auto; top:calc(6px + env(safe-area-inset-top)); pointer-events:none; width:max-content; max-width:92vw}
+  .wt-restbar {gap:5px; flex-wrap:wrap}
+  .wt-restbar .wt-btn {min-width:0; padding:8px; font-size:14px; min-height:46px}
+  .wt-restbar-info strong {font-size:13px}
+  .wt-restbar-next {white-space:normal; overflow-wrap:anywhere}
+  body.wt-resting .wt-main {padding-bottom:calc(230px + env(safe-area-inset-bottom))}
+  .wt-recap {white-space:pre-line; line-height:1.85; overflow-wrap:anywhere}
+  @media (prefers-reduced-motion:no-preference) {
+    .wt-set-next {animation:focus-set .2s ease-out}
+    @keyframes focus-set {from {opacity:.55; transform:translateY(4px)}}
+  }
 </style>
 </head>
 <body>
 
 <div id="wt-root">
   <div class="wt-topbar">
-    <div class="wt-title-row"><h1>Session</h1></div>
+    <div class="wt-title-row"><button id="wt-show-nav" class="wt-btn wt-btn-ghost wt-btn-sm" hidden aria-label="Show fitness navigation">☰</button><h1>Session</h1></div>
     <div class="wt-sub" id="wt-datestr"></div>
     <div class="wt-elapsed" id="wt-elapsed-timer"></div>
   </div>
@@ -1190,6 +1185,16 @@
   function render() {
     coachData = undefined;
     setNav();
+    const training = !!active && currentView === "workout";
+    document.body.classList.toggle("wt-training", training);
+    const nav = document.getElementById("wt-root").previousElementSibling;
+    const toggle = document.getElementById("wt-show-nav");
+    toggle.hidden = !training || !nav?.shadowRoot;
+    toggle.onclick = () => {
+      nav.style.display = "";
+      window.scrollTo(0,0);
+    };
+    if (nav?.shadowRoot?.querySelector('nav[aria-label="Fitness"]')) nav.style.display = training ? "none" : "";
     if (currentView === "workout") renderWorkout();
     else if (currentView === "exercises") renderExercises();
     else if (currentView === "history") renderHistory();
@@ -1267,6 +1272,85 @@
   });
 
   // ---------- WORKOUT VIEW ----------
+  function workoutRecap(session) {
+    const stats = sessionStats(session);
+    const signature = s => JSON.stringify(s.exercises.map(e => e.libId || e.name).sort());
+    const previous = sessions.find(s => s.id !== session.id && new Date(s.date) <= new Date(session.date) && signature(s) === signature(session));
+    const prior = previous && sessionStats(previous).totalWeight;
+    const records = session.exercises.flatMap(e => e.sets.filter(s => s.done && s.isPR && !s.isWarmup)
+      .map(s => e.name + " · " + (e.usesWeight ? Number(s.weight) + " lb × " : "") + Number(s.reps) + " reps"));
+    const monday = new Date(session.date);
+    monday.setHours(0,0,0,0);
+    monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
+    const days = Array.from({length:7}, (_,i) => {
+      const day = new Date(monday);
+      day.setDate(day.getDate()+i);
+      return sessions.some(s => new Date(s.date).toDateString() === day.toDateString()) ? day.toLocaleDateString(undefined,{weekday:"short"}) : "";
+    }).filter(Boolean);
+    const lines = [
+      templates.find(t => t.id === session.templateId)?.name || "Workout complete",
+      stats.durationMin + " min · " + stats.totalSets + " strength sets · " + records.length + (records.length === 1 ? " PR" : " PRs"),
+      stats.cardioMin || stats.cardioMi ? "Cardio · " + stats.cardioMin + " min · " + stats.cardioMi.toFixed(2) + " mi" : "",
+      stats.totalSets ? "Volume · " + Math.round(stats.totalWeight).toLocaleString() + " lb" : "",
+      prior && stats.totalSets ? ((stats.totalWeight > prior ? "+" : "") + Math.round(100*(stats.totalWeight/prior-1)) + "% volume vs. last matching workout") : "",
+      ...records.map(r => "🏆 " + r),
+      "Training days this week · " + days.join(", ")
+    ].filter(Boolean);
+    document.getElementById("wt-modal-root").innerHTML = `<div class="wt-modal-backdrop"><div class="wt-modal" role="dialog" aria-label="Workout saved">
+      <h2>Saved to History ✓</h2><div class="wt-recap">${escapeHtml(lines.join("\n"))}</div>
+      <div class="wt-modal-actions"><button class="wt-btn wt-btn-ghost" id="wt-share">Share</button>
+      <button class="wt-btn wt-btn-primary" id="wt-dismiss">Done</button></div></div></div>`;
+    document.getElementById("wt-dismiss").onclick = closeModal;
+    document.getElementById("wt-share").onclick = async () => {
+      const text = lines.join("\n");
+      try {
+        if (navigator.share) await navigator.share({text});
+        else { await navigator.clipboard.writeText(text); showToast("Summary copied"); }
+      } catch (err) { if (err.name !== "AbortError") window.prompt("Copy workout summary", text); }
+    };
+  }
+
+  function pickExercise(available) {
+    const root = document.getElementById("wt-modal-root");
+    root.innerHTML = `<div class="wt-modal-backdrop"><div class="wt-modal" role="dialog" aria-label="Add exercise">
+      <div class="wt-picker-head"><input type="search" id="wt-find" placeholder="Exercise or muscle group" aria-label="Search exercises">
+      <button id="wt-dismiss" class="wt-btn wt-btn-ghost">Close</button></div>
+      <div id="wt-results"></div></div></div>`;
+    const search = document.getElementById("wt-find");
+    const results = document.getElementById("wt-results");
+    document.getElementById("wt-dismiss").onclick = closeModal;
+    search.oninput = () => {
+      const q = search.value.trim().toLowerCase();
+      results.innerHTML = available.map((e,i) => (e.name+" "+e.muscleGroup).toLowerCase().includes(q)
+        ? `<button class="wt-btn wt-btn-ghost" data-pick="${i}">${escapeHtml(e.name)}<small>${escapeHtml(e.muscleGroup || "")}</small></button>` : "").join("") || "<p>No match. Add new lifts in Exercises.</p>";
+    };
+    results.onclick = event => {
+      const button = event.target.closest("[data-pick]");
+      if (!button) return;
+      closeModal();
+      addExerciseToSession(available[button.dataset.pick].id);
+      Array.from(document.querySelectorAll(".wt-session-card")).at(-1)?.scrollIntoView({block:"start"});
+    };
+    search.oninput();
+    search.focus();
+  }
+
+  function coaching(ex, previous) {
+    if (ex.mode === "cardio") return "";
+    const working = ex.sets.filter(s => !s.isWarmup);
+    const complete = working.every(s => s.done);
+    if (!complete && working.some(s => s.done)) return "";
+    const sets = complete ? working : previous;
+    if (!sets.length) return "Start with a comfortable effort to establish a baseline.";
+    const target = Number(ex.targetReps);
+    if (sets.some(s => s.rir === 0)) return "No reps left in reserve. Repeat the load or ease off next time.";
+    if (sets.some(s => s.reps < target * .8)) return "Well below target. Check fatigue and consider a lighter load.";
+    if (sets.some(s => s.reps < target)) return "Keep the load steady. Aim for one more rep on a short set.";
+    if (sets.some(s => s.rir === 1)) return "One rep in reserve. Repeat until the sets feel more comfortable.";
+    return "";
+  }
+
+
   function renderWorkout() {
     if (!active) {
       let html = `
@@ -1321,16 +1405,12 @@
     const usedIds = new Set(active.exercises.map(e => e.libId));
     const available = library.filter(e => !usedIds.has(e.id));
 
-    let html = `<div class="wt-addex-row">
-      <select id="wt-add-select">
-        <option value="">${available.length ? "Add exercise…" : "All exercises added"}</option>
-        ${groupLibraryForDisplay(available).map(({ group, exercises }) => `
-          <optgroup label="${escapeHtml(group)}">
-            ${exercises.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)}</option>`).join("")}
-          </optgroup>
-        `).join("")}
-      </select>
-    </div>`;
+    const sets = active.exercises.flatMap(ex => ex.sets);
+    const done = sets.filter(x => x.done).length;
+    const completed = active.exercises.filter(e => e.sets.every(x => x.done)).length;
+    let html = sets.length ? `<div class="wt-meter">${completed}/${active.exercises.length} exercises · ${done}/${sets.length} sets
+      <progress aria-label="Sets complete" value="${done}" max="${sets.length}"></progress></div>` : "";
+    html += `<button id="wt-pick" class="wt-btn wt-btn-ghost wt-btn-block" ${available.length ? "" : "disabled"}>${available.length ? "+ Add exercise" : "All exercises added"}</button>`;
     if (templates.length) {
       html += `<div class="wt-addex-row">
         <select id="wt-add-tpl-select">
@@ -1344,19 +1424,36 @@
       const allDone = ex.sets.every(s => s.done);
       const lastPerf = getLastPerformance(ex.libId, ex.name) || [];
       const lastTag = (v, unit) => v != null && v !== "" ? ` <span class="wt-last">last ${escapeHtml(String(v))}${unit}</span>` : "";
-      html += `<div class="wt-card ${allDone ? "wt-done" : ""}">
+      const advice = coaching(ex, lastPerf);
+      html += `<div class="wt-card wt-session-card">
+        ${allDone ? `<details><summary>✓ ${escapeHtml(ex.name)} · ${ex.sets.length} sets${ex.sets.some(s => s.isPR) ? " · 🏆 PR" : ""}</summary>` : ""}
         <div class="wt-card-head">
           <div>
             <div class="wt-ex-name">${escapeHtml(ex.name)}</div>
             <div class="wt-ex-target">${ex.sets.filter(s => !s.isWarmup).length} sets · target ${ex.mode === "cardio" ? `${escapeHtml(ex.targetDurationMin)}min/${escapeHtml(ex.targetDistanceMi)}mi` : `${escapeHtml(ex.targetReps)} reps${ex.usesWeight && ex.targetWeight ? " · " + escapeHtml(ex.targetWeight) + " lb" : ""}`} · rest ${escapeHtml(ex.restSets)}s/${escapeHtml(ex.restNext)}s</div>
           </div>
           <div class="wt-ex-actions">
-            ${ex.mode !== "cardio" && ex.usesWeight ? `<button class="wt-iconbtn" data-plate-ex="${exIdx}" title="Plate calculator" aria-label="Plate calculator">🏋</button>` : ""}
-            ${ex.mode !== "cardio" ? `<button class="wt-iconbtn ${ex.sets.some(s => s.isWarmup) ? "wt-iconbtn-active" : ""}" data-toggle-warmup="${exIdx}" title="Toggle warm-up set" aria-label="Toggle warm-up set">W</button>` : ""}
-            <button class="wt-iconbtn" data-ex-menu="${exIdx}" title="More" aria-label="More options">⋯</button>
+            ${ex.mode !== "cardio" && ex.usesWeight ? `<button class="wt-iconbtn" data-plate-ex="${exIdx}" title="Plate calculator" aria-label="Plate calculator">Plates</button>` : ""}
+            ${ex.mode !== "cardio" ? `<button class="wt-iconbtn ${ex.sets.some(s => s.isWarmup) ? "wt-iconbtn-active" : ""}" data-toggle-warmup="${exIdx}" title="Toggle warm-up set" aria-label="Toggle warm-up set">Warm-up</button>` : ""}
+            <button class="wt-iconbtn" data-ex-menu="${exIdx}" title="More" aria-label="More options">More</button>
           </div>
         </div>`;
 
+      if (advice) html += `<div class="wt-next-hint">${advice}</div>`;
+      if (ex.mode !== "cardio" && ex.usesWeight) {
+        const nowHint = nextWeightSuggestion(ex, ex.sets);
+        if (nowHint) {
+          html += `<div class="wt-next-hint">You hit every rep. <strong>Try ${nowHint.next} lb next time.</strong></div>`;
+        } else if (!ex.sets.some(x => x.done && !x.isWarmup)) {
+          const lastEx = getLastExercise(ex.libId, ex.name);
+          const lastHint = lastEx ? nextWeightSuggestion({ ...lastEx, targetReps: lastEx.targetReps || ex.targetReps, libId: ex.libId }, lastEx.sets) : null;
+          const planned = Math.max(0, ...ex.sets.filter(x => !x.isWarmup).map(x => Number(x.weight) || 0));
+          if (!advice && lastHint && planned < lastHint.next && lastPerf.length >= ex.sets.filter(s => !s.isWarmup).length) {
+            html += `<div class="wt-next-hint"><span>Last time you hit every rep at ${lastHint.top} lb. <strong>Try ${lastHint.next} lb.</strong></span>
+              <button class="wt-btn wt-btn-primary wt-btn-sm" data-use-weight="${exIdx}:${lastHint.next}">Use ${lastHint.next} lb</button></div>`;
+          }
+        }
+      }
       let workingSetNum = 0;
       ex.sets.forEach((s, setIdx) => {
         const isNext = !s.done && ex.sets.slice(0, setIdx).every(p => p.done);
@@ -1385,7 +1482,13 @@
             <input type="number" inputmode="decimal" data-ex="${exIdx}" data-set="${setIdx}" data-field="weight"
               value="${escapeHtml(s.weight)}" ${s.done ? "disabled" : ""}>
           </div>` : ""}`}
-          <button class="wt-logbtn" data-log="${exIdx}:${setIdx}" ${s.done || !isNext ? "disabled" : ""}>${s.done ? "✓" : "OK"}</button>
+          ${isNext && ex.mode !== "cardio" ? `<div class="wt-adjust">
+            ${["reps", ...(ex.usesWeight ? ["weight"] : [])].map(field => [-1,1].map(sign => {
+              const step = field === "reps" ? 1 : 5;
+              return `<button type="button" class="wt-btn wt-btn-ghost" data-adjust="${exIdx}:${setIdx}:${field}:${step*sign}">${sign > 0 ? "+" : "−"}${step} ${field === "reps" ? "rep" : "lb"}</button>`;
+            }).join("")).join("")}</div>
+            ${s.isWarmup ? "" : `<label class="wt-effort">Reps in reserve <select data-rir="${exIdx}:${setIdx}"><option value="">Optional</option>${[0,1,2,3,4].map(n => `<option value="${n}" ${s.rir === n ? "selected" : ""}>${n === 4 ? "4+" : n}</option>`).join("")}</select></label>`}` : ""}
+          <button class="wt-logbtn" data-log="${exIdx}:${setIdx}" ${s.done || !isNext ? "disabled" : ""}>${s.done ? "✓" : isNext ? "Complete set" : "–"}</button>
         </div>`;
         if (s.done && s.isPR) {
           const prText = s.prType === "reps-at-weight" ? `Rep record: ${s.reps} reps at ${s.weight} lb`
@@ -1393,29 +1496,12 @@
             : `New best weight: ${s.weight} lb`;
           html += `<div class="wt-pr-note">🏆 PR · ${escapeHtml(prText)}</div>`;
         }
-        if (restState && restState.exIdx === exIdx && restState.afterSetIdx === setIdx) {
-          html += renderInlineTimer();
-        }
       });
-      if (ex.mode !== "cardio" && ex.usesWeight) {
-        const nowHint = nextWeightSuggestion(ex, ex.sets);
-        if (nowHint) {
-          html += `<div class="wt-next-hint">You hit every rep. <strong>Try ${nowHint.next} lb next time.</strong></div>`;
-        } else if (!ex.sets.some(x => x.done && !x.isWarmup)) {
-          const lastEx = getLastExercise(ex.libId, ex.name);
-          const lastHint = lastEx ? nextWeightSuggestion({ ...lastEx, targetReps: lastEx.targetReps || ex.targetReps, libId: ex.libId }, lastEx.sets.filter(x => x.done)) : null;
-          const planned = Math.max(0, ...ex.sets.filter(x => !x.isWarmup).map(x => Number(x.weight) || 0));
-          if (lastHint && planned < lastHint.next) {
-            html += `<div class="wt-next-hint"><span>Last time you hit every rep at ${lastHint.top} lb. <strong>Try ${lastHint.next} lb.</strong></span>
-              <button class="wt-btn wt-btn-primary wt-btn-sm" data-use-weight="${exIdx}:${lastHint.next}">Use ${lastHint.next} lb</button></div>`;
-          }
-        }
-      }
       html += `<div class="wt-set-tools">
         <button class="wt-btn wt-btn-ghost wt-btn-sm" data-add-set="${exIdx}">+ Add Set</button>
         <button class="wt-btn wt-btn-ghost wt-btn-sm" data-remove-last-set="${exIdx}" ${ex.sets.some(x => !x.done) && ex.sets.length > 1 ? "" : "disabled"}>− Remove Set</button>
       </div>`;
-      html += `</div>`;
+      html += allDone ? "</details></div>" : "</div>";
     });
 
     if (active.exercises.length) {
@@ -1423,15 +1509,27 @@
       html += `<div class="wt-finishbar" style="display:flex;gap:10px;flex-wrap:wrap;">
         ${sourceTpl ? `<button class="wt-btn wt-btn-primary" id="wt-update-tpl-btn" style="flex:1 1 100%;">Update “${escapeHtml(sourceTpl.name)}” Template</button>` : ""}
         <button class="wt-btn wt-btn-ghost" id="wt-save-tpl-btn" style="flex:1;">Save as Template</button>
-        <button class="wt-btn wt-btn-danger" id="wt-finish-btn" style="flex:1;">Finish Workout</button>
+        <button class="wt-btn wt-btn-primary" id="wt-finish-btn" style="flex:1;">Finish Workout</button>
       </div>`;
     }
     html += `<button class="wt-btn wt-btn-ghost wt-btn-block wt-cancel-btn" id="wt-cancel-workout-btn">Cancel Workout</button>`;
 
     $view.innerHTML = html;
 
-    document.getElementById("wt-add-select")?.addEventListener("change", (e) => {
-      if (e.target.value) addExerciseToSession(e.target.value);
+    document.getElementById("wt-pick").onclick = () => pickExercise(available);
+    document.querySelectorAll("[data-adjust]").forEach(btn => btn.onclick = () => {
+      const [i,j,field,delta] = btn.dataset.adjust.split(":");
+      const input = document.querySelector(`input[data-ex="${i}"][data-set="${j}"][data-field="${field}"]`);
+      input.value = Math.max(0, Number(input.value) + Number(delta));
+      input.dispatchEvent(new Event("input"));
+      saveActive();
+    });
+    document.querySelectorAll("[data-rir]").forEach(select => select.onchange = () => {
+      const [i,j] = select.dataset.rir.split(":");
+      const set = active.exercises[i].sets[j];
+      if (select.value === "") delete set.rir;
+      else set.rir = Number(select.value);
+      saveActive();
     });
     document.getElementById("wt-add-tpl-select")?.addEventListener("change", (e) => {
       if (e.target.value) addTemplateToSession(e.target.value);
@@ -1506,6 +1604,7 @@
           const sib = document.querySelector(`input[data-ex="${exIdx}"][data-set="${j}"][data-field="${field}"]`);
           if (sib) sib.value = newVal;
         }
+        if (restState) renderRestBar();
       });
     });
     document.querySelectorAll("[data-log]").forEach(b => {
@@ -1527,7 +1626,6 @@
       if (confirm(msg)) cancelWorkout();
     });
 
-    document.getElementById("wt-inline-timer-start")?.addEventListener("click", () => { unlockAudio(); startRest(); });
     document.querySelectorAll("[data-use-weight]").forEach(b => {
       b.addEventListener("click", () => {
         const [exI, w] = b.dataset.useWeight.split(":");
@@ -1537,14 +1635,6 @@
         saveActive(); render();
         showToast(`Set to ${w} lb`);
       });
-    });
-    document.getElementById("wt-inline-timer-skip")?.addEventListener("click", finishRest);
-    document.getElementById("wt-inline-timer-add15")?.addEventListener("click", () => addRestSeconds(15));
-    document.getElementById("wt-inline-timer-secs")?.addEventListener("input", (e) => {
-      if (!restState) return;
-      const v = parseInt(e.target.value) || 0;
-      restState.remaining = v;
-      restState.totalSeconds = v;
     });
   }
 
@@ -1823,10 +1913,11 @@
     set.done = true;
     if (isPR) { set.isPR = true; set.prType = prType; }
     saveActive();
+    if (navigator.vibrate && profile?.haptics !== false) navigator.vibrate(isPR ? 60 : 15);
     if (isPR) {
       if (prType === "reps-at-weight") showToast(`🏆 Rep record: ${set.reps} reps at ${newVal} lb on ${ex.name}`);
       else showToast(`🏆 New PR: ${ex.usesWeight ? newVal + " lb" : newVal + " reps"} on ${ex.name}`);
-      if (navigator.vibrate) navigator.vibrate(60);
+
     }
 
     const isLastSet = setIdx === ex.sets.length - 1;
@@ -1855,6 +1946,8 @@
       if (hint && !isPR) showToast(`Every rep hit. Try ${hint.next} lb next time.`);
     }
     if (restState) startRest(); else render();
+    const nextInput = document.querySelector(`[data-log="${exIdx}:${setIdx+1}"]`);
+    nextInput?.closest(".wt-set-next")?.scrollIntoView({block:"center"});
   }
 
   // ---------- NEXT WEIGHT SUGGESTION ----------
@@ -1872,7 +1965,7 @@
     if (!working.length || working.some(x => !x.done)) return null;
     if (working.some(x => (Number(x.reps) || 0) < target)) return null;
     const top = Math.max(...working.map(x => Number(x.weight) || 0));
-    if (top <= 0) return null;
+    if (top <= 0 || working.some(s => Number(s.weight) !== top || s.rir === 0 || s.rir === 1)) return null;
     return { top, next: top + weightStepFor(ex) };
   }
   function getLastExercise(libId, name) {
@@ -1955,6 +2048,7 @@
     stopElapsedTimer();
     if (cleared) hideProblem(); else showProblem("uncleared", workout);
     render();
+    if (hasLogged && cleared) workoutRecap(sessions.find(s => s.id === workout.id));
   }
 
   // Removes the open workout only if it is still this one. Another tab may have started a new one.
@@ -2322,36 +2416,9 @@
     return { totalWeight, totalSets, durationMin, cardioMin, cardioMi };
   }
 
-  // ---------- REST TIMER (inline) ----------
+  // ---------- REST TIMER ----------
   let restState = null; // { exIdx, afterSetIdx, kind, totalSeconds, remaining, running, endTime, nextLabel }
   let restInterval = null;
-
-  function renderInlineTimer() {
-    if (!restState) return "";
-    const label = restState.kind === "between" ? "REST BETWEEN SETS" : "REST BEFORE NEXT EXERCISE";
-    if (!restState.running) {
-      return `<div class="wt-inline-timer">
-        <div class="wt-inline-timer-label">${label}</div>
-        <div class="wt-inline-timer-row">
-          <input type="number" id="wt-inline-timer-secs" class="wt-inline-timer-secs" value="${escapeHtml(restState.remaining)}">
-          <span style="color:var(--text-muted);font-size:12px;">sec</span>
-          <button class="wt-btn wt-btn-primary wt-timer-btn" id="wt-inline-timer-start">Start</button>
-          <button class="wt-btn wt-btn-ghost wt-timer-btn" id="wt-inline-timer-skip">Skip</button>
-        </div>
-        ${restState.nextLabel ? `<div class="wt-inline-timer-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
-      </div>`;
-    }
-    return "";
-    return `<div class="wt-inline-timer">
-      <div class="wt-inline-timer-label">${label}</div>
-      <div class="wt-inline-timer-count" id="wt-inline-timer-num">${fmtTime(restState.remaining)}</div>
-      ${restState.nextLabel ? `<div class="wt-inline-timer-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
-      <div class="wt-inline-timer-actions">
-        <button class="wt-btn wt-btn-ghost wt-btn-sm" id="wt-inline-timer-add15">+15s</button>
-        <button class="wt-btn wt-btn-primary wt-btn-sm" id="wt-inline-timer-skip">Skip</button>
-      </div>
-    </div>`;
-  }
 
   function startRest() {
     if (!restState) return;
@@ -2363,14 +2430,12 @@
       if (!restState || !restState.running) { clearInterval(restInterval); return; }
       const remaining = Math.max(0, Math.round((restState.endTime - Date.now()) / 1000));
       restState.remaining = remaining;
-      const numEl = document.getElementById("wt-inline-timer-num");
-      if (numEl) numEl.textContent = fmtTime(remaining);
       const barNum = document.getElementById("wt-restbar-num");
       if (barNum) barNum.textContent = fmtTime(remaining);
       if (remaining <= 0) {
         clearInterval(restInterval);
         beep();
-        if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+        if (navigator.vibrate && profile?.haptics !== false) navigator.vibrate([200, 80, 200]);
         finishRest();
       }
     }, 250);
@@ -2378,6 +2443,7 @@
 
   function addRestSeconds(sec) {
     if (!restState) return;
+    if (restState.remaining + sec <= 0) return finishRest();
     restState.remaining += sec;
     if (restState.running) restState.endTime += sec * 1000;
     render();
@@ -2391,19 +2457,29 @@
     document.body.classList.toggle("wt-resting", show);
     if (!show) { bar.innerHTML = ""; return; }
     const label = restState.kind === "between" ? "Rest between sets" : "Rest before next exercise";
+    const upcoming = active?.exercises.slice(restState.exIdx).find(e => e.sets.some(s => !s.done))
+      || active?.exercises.find(e => e.sets.some(s => !s.done));
+    const next = upcoming?.sets.find(s => !s.done);
+    const nextLabel = next ? "Next: " + upcoming.name + ", " + (next.isWarmup ? "warm-up" :
+      "set " + (upcoming.sets.filter(s => !s.isWarmup).indexOf(next) + 1)) : "";
+    const detail = !next ? "" : upcoming.mode === "cardio" ? next.durationMin + " min · " + next.distanceMi + " mi"
+      : (upcoming.usesWeight ? next.weight + " lb × " : "") + next.reps + " reps";
     bar.innerHTML = `
       <div class="wt-restbar-info">
         <div class="wt-restbar-label">${label}</div>
         <div class="wt-restbar-count" id="wt-restbar-num">${fmtTime(restState.remaining)}</div>
-        ${restState.nextLabel ? `<div class="wt-restbar-next">${escapeHtml(restState.nextLabel)}</div>` : ""}
+        <strong>${escapeHtml(detail)}</strong>
+        ${nextLabel ? `<div class="wt-restbar-next">${escapeHtml(nextLabel)}</div>` : ""}
       </div>
+      <button class="wt-btn wt-btn-ghost" data-rest="minus15">−15s</button>
       <button class="wt-btn wt-btn-ghost" data-rest="add15">+15s</button>
       <button class="wt-btn wt-btn-primary" data-rest="skip">Skip</button>`;
   }
   document.getElementById("wt-restbar")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rest]");
     if (!b) return;
-    if (b.dataset.rest === "add15") addRestSeconds(15);
+    if (b.dataset.rest === "minus15") addRestSeconds(-15);
+    else if (b.dataset.rest === "add15") addRestSeconds(15);
     else finishRest();
   });
 
@@ -3378,6 +3454,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     $view.innerHTML = `
       ${cloudSyncCard}
       <div class="wt-settings-card">
+        <label style="display:block;margin-bottom:18px"><input type="checkbox" id="wt-haptic" ${profile?.haptics === false ? "" : "checked"}> Vibrate for logged sets and rest alerts</label>
         <div class="wt-settings-title">Your name</div>
         <div class="wt-settings-sub">Shown at the top of the app.</div>
         <input class="wt-form" id="wt-set-name" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-size:15px;padding:10px 12px;font-family:var(--font);"
@@ -3592,6 +3669,10 @@ Lat Pulldown	https://youtube.com/..."></textarea>
       render();
     });
 
+    document.getElementById("wt-haptic").onchange = e => {
+      profile = { ...profile, haptics: e.target.checked };
+      saveProfile();
+    };
     document.getElementById("wt-set-name-save").addEventListener("click", async () => {
       const name = document.getElementById("wt-set-name").value.trim();
       profile = { ...(profile || {}), name };

@@ -183,3 +183,19 @@ test("a reset that fails doesn't claim it worked", async () => {
   assert.deepEqual(page.read(ACTIVE), doing);
   assert.ok(!page.toasts.includes("Everything reset"));
 });
+
+test("recap compares matching lifts and excludes warm-ups from volume", async () => {
+  const workout = { ...doing, exercises: [press({ ...set(20), isWarmup: true }, set(50))] };
+  const page = await open({ saved: saved({ [ACTIVE]: workout }) });
+  await page.click("wt-finish-btn");
+  assert.match(page.$("wt-modal-root").innerHTML, /Volume · 500 lb/);
+  assert.match(page.$("wt-modal-root").innerHTML, /\+25% volume/);
+});
+
+test("a max-effort set blocks a weight increase despite meeting the rep target", async () => {
+  const hard = { ...earlier, exercises: [press({ ...set(50), rir: 0 })] };
+  const next = { ...doing, exercises: [press(set(50, false))] };
+  const page = await open({ saved: saved({ [HISTORY]: [hard], [ACTIVE]: next }) });
+  assert.match(page.$("wt-view").innerHTML, /No reps left in reserve/);
+  assert.doesNotMatch(page.$("wt-view").innerHTML, /data-use-weight/);
+});
