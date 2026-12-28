@@ -19,6 +19,14 @@ Just open `Workout_Tracker.html` in a browser — no build step, no dependencies
 - Bodyweight exercises use Coach's 7-day average weight from around the workout date. If there was no weigh-in in the 30 days before, they use the weight typed in Settings.
 - Optional AI-generated routines (needs your own Anthropic API key when run outside Claude — see Settings)
 
+## If a save fails
+
+Finishing a workout writes it to History first and clears the open copy after. If History can't be written, the workout stays open with a message that offers **Try again** and **Download a copy**. A reload or double tap doesn't save it twice. A restore or reset that fails puts the old data back, or says so if it couldn't.
+
+## Tests
+
+`node --test tests/finish.test.mjs` runs the page's own code with made-up data and no network. `tests/fake-page.mjs` is the stand-in browser, and zach-personal has a copy of it.
+
 ## Docs
 
 - [`Workout_App_Project_Brief.md`](Workout_App_Project_Brief.md) — vision, roadmap, decision log

@@ -470,6 +470,11 @@
     padding: 10px;
     resize: vertical;
   }
+  .wt-problem { margin: 12px 16px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); font-size: 14px; line-height: 1.45; }
+  .wt-problem[hidden] { display: none; }
+  .wt-problem p { margin: 4px 0 10px; color: var(--text-muted); }
+  .wt-problem-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wt-problem-actions .wt-btn { min-height: 44px; }
   .wt-toast {
     position: fixed;
     bottom: 90px;
@@ -673,6 +678,7 @@
     <div class="wt-sub" id="wt-datestr"></div>
     <div class="wt-elapsed" id="wt-elapsed-timer"></div>
   </div>
+  <div class="wt-problem" id="wt-save-problem" role="alert" hidden></div>
   <div class="wt-main" id="wt-view"></div>
   <div class="wt-restbar wt-hidden" id="wt-restbar"></div>
   <nav class="wt-bottomnav">
@@ -1023,8 +1029,7 @@
     document.getElementById("wt-guide-close").addEventListener("click", closeModal);
     document.getElementById("wt-guide-save").addEventListener("click", async () => {
       ex.videoUrl = document.getElementById("wt-guide-video").value.trim();
-      await saveLibrary();
-      showToast("Video link saved");
+      if (await saveLibrary()) showToast("Video link saved");
       render();
       openExerciseGuideModal(ex.id);
     });
@@ -1080,6 +1085,7 @@
     try {
       const s = await window.storage.get("workout-sessions");
       sessions = s ? JSON.parse(s.value) : [];
+      if (!Array.isArray(sessions)) sessions = []; // finishing a workout leaves the saved copy alone
     } catch (e) { sessions = []; }
 
     try {
@@ -1096,29 +1102,59 @@
       const p = await window.storage.get("profile");
       profile = p ? JSON.parse(p.value) : null;
     } catch (e) { profile = null; }
+
+    // The page closed after a workout reached History but before the open copy was cleared
+    if (active && sessions.some(s => s.id === active.id && sameWorkout(s, active))) {
+      const id = active.id;
+      active = null;
+      await clearActive(id);
+    }
   }
 
+  // Each save says whether it worked, so nothing is reported as saved when it wasn't
   async function saveLibrary() {
-    try { await window.storage.set("exercise-library", JSON.stringify(library)); }
-    catch (e) { console.error("save library failed", e); showToast("⚠ Save failed — see Settings"); }
+    try { await window.storage.set("exercise-library", JSON.stringify(library)); return true; }
+    catch (e) { console.error("save library failed", e); showToast("⚠ Save failed — see Settings"); return false; }
   }
   async function saveSessions() {
-    try { await window.storage.set("workout-sessions", JSON.stringify(sessions)); }
-    catch (e) { console.error("save sessions failed", e); showToast("⚠ Save failed — see Settings"); }
+    try { await window.storage.set("workout-sessions", JSON.stringify(sessions)); return true; }
+    catch (e) { console.error("save sessions failed", e); showToast("⚠ Save failed — see Settings"); return false; }
   }
   async function saveTemplates() {
-    try { await window.storage.set("workout-templates", JSON.stringify(templates)); }
-    catch (e) { console.error("save templates failed", e); showToast("⚠ Save failed — see Settings"); }
+    try { await window.storage.set("workout-templates", JSON.stringify(templates)); return true; }
+    catch (e) { console.error("save templates failed", e); showToast("⚠ Save failed — see Settings"); return false; }
   }
   async function saveActive() {
     try {
       if (active) await window.storage.set("active-session", JSON.stringify(active));
       else await window.storage.delete("active-session");
-    } catch (e) { console.error("save active failed", e); showToast("⚠ Save failed — see Settings"); }
+      return true;
+    } catch (e) { console.error("save active failed", e); showToast("⚠ Save failed — see Settings"); return false; }
+  }
+
+  // Replaces several saved lists together. If one can't be written, the earlier ones are put back.
+  // Returns "saved", "kept" (nothing changed) or "partial" (some couldn't be put back).
+  async function replaceStores(next) {
+    const write = (key, value) => value === null ? window.storage.delete(key) : window.storage.set(key, value);
+    const before = {}, done = [];
+    for (const key of Object.keys(next)) {
+      let was = null;
+      try { was = await window.storage.get(key); } catch (e) { if (!IS_NATIVE) return "kept"; }
+      before[key] = was ? was.value : null;
+    }
+    try {
+      for (const [key, value] of Object.entries(next)) { await write(key, value); done.push(key); }
+      return "saved";
+    } catch (e) { console.error("replace failed", e); }
+    let result = "kept";
+    for (const key of done.reverse()) {
+      try { await write(key, before[key]); } catch (e) { result = "partial"; }
+    }
+    return result;
   }
   async function saveProfile() {
-    try { await window.storage.set("profile", JSON.stringify(profile)); }
-    catch (e) { console.error("save profile failed", e); showToast("⚠ Save failed — see Settings"); }
+    try { await window.storage.set("profile", JSON.stringify(profile)); return true; }
+    catch (e) { console.error("save profile failed", e); showToast("⚠ Save failed — see Settings"); return false; }
   }
 
   function showToast(msg) {
@@ -1403,8 +1439,7 @@
       const exerciseIds = active.exercises.map(e => e.libId).filter(Boolean);
       if (!confirm(`Replace the exercises in "${tpl.name}" with the ${exerciseIds.length} in this workout?`)) return;
       tpl.exerciseIds = exerciseIds;
-      saveTemplates();
-      showToast(`"${tpl.name}" template updated`);
+      saveTemplates().then(ok => { if (ok) showToast(`"${tpl.name}" template updated`); });
       render();
     });
     document.querySelectorAll("[data-plate-ex]").forEach(b => {
@@ -1842,29 +1877,140 @@
     return null;
   }
 
+  function endRest() { clearInterval(restInterval); restState = null; }
+
   async function cancelWorkout() {
-    clearInterval(restInterval);
-    restState = null;
+    const was = active;
     active = null;
-    await saveActive();
+    if (!(await saveActive())) { active = was; render(); return; }
+    endRest();
+    hideProblem();
     stopElapsedTimer();
     render();
     showToast("Workout cancelled");
   }
 
+  // ---------- FINISHING A WORKOUT ----------
+  // The workout is written to History before the open copy is cleared, so a failed save, a reload
+  // or a double tap can't lose it or save it twice. A workout keeps the same id in both places.
+  let finishing = false;
+  let finishAttempt = null; // the workout and time of a finish that couldn't be saved
+
+  const setsDone = (w) => w.exercises.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0);
+  // The order of the fields can change when a workout syncs, so it doesn't count
+  const workoutText = ({ finishedAt, durationOverride, ...w }) => JSON.stringify(w, (k, v) =>
+    v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+  const sameWorkout = (a, b) => workoutText(a) === workoutText(b);
+
   async function finishWorkout() {
-    clearInterval(restInterval);
-    restState = null;
-    const hasLogged = active.exercises.some(e => e.sets.some(s => s.done));
+    if (finishing || !active) return;
+    finishing = true;
+    try { await saveFinished(active); } finally { finishing = false; }
+  }
+
+  async function saveFinished(workout) {
+    const hasLogged = setsDone(workout) > 0;
     if (hasLogged) {
-      active.finishedAt = new Date().toISOString();
-      sessions.unshift(active);
-      await saveSessions();
+      // Start from what is saved now, in case another tab or device added a workout
+      let list = sessions;
+      try {
+        const saved = await window.storage.get("workout-sessions");
+        list = saved ? JSON.parse(saved.value) : [];
+        if (!Array.isArray(list)) throw new Error("History isn't a list");
+      } catch (e) {
+        console.error("read sessions failed", e);
+        if (!IS_NATIVE) return showProblem("unreadable", workout);
+        list = sessions;
+      }
+      sessions = list;
+      const existing = list.find(s => s.id === workout.id);
+      if (!existing || !sameWorkout(existing, workout)) {
+        if (existing && setsDone(existing) > setsDone(workout) &&
+          !confirm(`This workout is already in History with ${setsDone(existing)} sets logged, and this copy has ${setsDone(workout)}. Replace it with this copy?`)) return;
+        const text = workoutText(workout);
+        const finishedAt = finishAttempt?.text === text ? finishAttempt.at : new Date().toISOString();
+        const finished = { ...workout, finishedAt };
+        if (existing?.durationOverride) finished.durationOverride = existing.durationOverride;
+        const next = [finished, ...list.filter(s => s.id !== workout.id)];
+        try { await window.storage.set("workout-sessions", JSON.stringify(next)); }
+        catch (e) {
+          console.error("save finished workout failed", e);
+          finishAttempt = { text, at: finishedAt };
+          return showProblem("unsaved", workout);
+        }
+        sessions = next;
+      }
     }
-    active = null;
-    await saveActive();
+    finishAttempt = null;
+    const cleared = await clearActive(workout.id);
+    if (!cleared && !hasLogged) { showToast("⚠ Save failed — see Settings"); return; }
+    if (active?.id === workout.id) active = null;
+    endRest();
     stopElapsedTimer();
+    if (cleared) hideProblem(); else showProblem("uncleared", workout);
     render();
+  }
+
+  // Removes the open workout only if it is still this one. Another tab may have started a new one.
+  async function clearActive(id) {
+    let saved = null;
+    try { saved = await window.storage.get("active-session"); } catch (e) { if (!IS_NATIVE) return false; }
+    if (!saved) return true;
+    try { if (JSON.parse(saved.value)?.id !== id) return true; } catch (e) { return true; }
+    try { await window.storage.delete("active-session"); return true; }
+    catch (e) { console.error("clear active failed", e); return false; }
+  }
+
+  // Stays on the page until it's sorted out
+  const PROBLEMS = {
+    unsaved: ["This workout isn't saved to History", "This browser may be out of storage. Your workout is still open here. Keep this page open, then try again or download a copy."],
+    unreadable: ["This workout isn't saved to History", "The history saved in this browser can't be read, so it was left alone. Your workout is still open here. Download a copy to be safe."],
+    uncleared: ["This workout is saved in History", "The finished copy couldn't be cleared, so it may show as open again after a reload. It won't be saved twice."]
+  };
+  function hideProblem() { document.getElementById("wt-save-problem").hidden = true; }
+  function showProblem(kind, workout) {
+    const box = document.getElementById("wt-save-problem"), [title, text] = PROBLEMS[kind];
+    box.innerHTML = `<strong>${title}</strong><p>${text}</p><div class="wt-problem-actions">
+      <button class="wt-btn wt-btn-primary" id="wt-problem-retry">Try again</button>
+      ${kind === "uncleared" ? "" : `<button class="wt-btn wt-btn-ghost" id="wt-problem-download">Download a copy</button>`}</div>`;
+    box.hidden = false;
+    box.scrollIntoView({ block: "center" }); // Finish is at the bottom of the page
+    document.getElementById("wt-problem-retry").addEventListener("click", async () => {
+      if (kind !== "uncleared" && active?.id === workout.id) return finishWorkout();
+      if (await clearActive(workout.id)) hideProblem();
+    });
+    document.getElementById("wt-problem-download")?.addEventListener("click", async () => {
+      const copy = active?.id === workout.id ? active : workout;
+      if (await downloadBackup([{ ...copy, finishedAt: finishAttempt?.at || new Date().toISOString() }, ...sessions.filter(s => s.id !== copy.id)])) showToast("Copy downloaded");
+    });
+  }
+
+  // A private file for the user to keep. It leaves out the name and API key in the profile.
+  // Returns false if the user closed the share sheet.
+  async function downloadBackup(list) {
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), library, sessions: list, templates }, null, 2);
+    const d = new Date();
+    const fname = `setlog-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+    const blob = new Blob([payload], { type: "application/json" });
+    let done = false;
+    // On phones the share sheet offers "Save to Files", which works even from the home screen app.
+    try {
+      const file = new File([blob], fname, { type: "application/json" });
+      if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "SETLOG backup" });
+        done = true;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return false;
+    }
+    if (!done) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = fname;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    return true;
   }
 
   // ---------- BODY DATA FROM COACH ----------
@@ -2639,9 +2785,8 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         else templates.push({ id: uid(), name, exerciseIds });
         saved++;
       });
-      saveTemplates();
+      saveTemplates().then(ok => { if (ok) showToast(saved + " template" + (saved === 1 ? "" : "s") + " saved — see the Workout tab"); });
       closeModal();
-      showToast(saved + " template" + (saved === 1 ? "" : "s") + " saved — see the Workout tab");
       render();
     });
   }
@@ -2749,9 +2894,8 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
           templates.push({ id: uid(), name, exerciseIds });
         }
       }
-      saveTemplates();
+      saveTemplates().then(ok => { if (ok) showToast(tplId ? "Template updated" : "Template saved"); });
       closeModal();
-      showToast(tplId ? "Template updated" : "Template saved");
       render();
     });
   }
@@ -2905,9 +3049,9 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         e.stopPropagation();
         if (!confirm("Delete this workout session? This can't be undone.")) return;
         const id = btn.dataset.histDelete;
+        const was = sessions;
         sessions = sessions.filter(s => s.id !== id);
-        await saveSessions();
-        showToast("Session deleted");
+        if (await saveSessions()) showToast("Session deleted"); else sessions = was;
         render();
       });
     });
@@ -2955,8 +3099,9 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     });
     document.getElementById("wt-dur-cancel").addEventListener("click", closeModal);
     document.getElementById("wt-dur-reset")?.addEventListener("click", async () => {
+      const was = s.durationOverride;
       delete s.durationOverride;
-      await saveSessions();
+      if (!(await saveSessions())) { s.durationOverride = was; return; }
       closeModal();
       showToast("Duration reset");
       render();
@@ -2967,8 +3112,9 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
         showToast("⚠ Enter a duration between 1 and 1440 minutes");
         return;
       }
+      const was = s.durationOverride;
       s.durationOverride = v;
-      await saveSessions();
+      if (!(await saveSessions())) { if (was === undefined) delete s.durationOverride; else s.durationOverride = was; return; }
       closeModal();
       showToast("Duration updated");
       render();
@@ -3338,8 +3484,7 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         library.push({ id: uid(), ...ex });
         added++;
       });
-      await saveLibrary();
-      showToast(added ? `Added ${added} exercise${added === 1 ? "" : "s"}` : "You already have all of these");
+      if (await saveLibrary()) showToast(added ? `Added ${added} exercise${added === 1 ? "" : "s"}` : "You already have all of these");
       render();
     });
 
@@ -3356,8 +3501,9 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         });
         if (exerciseIds.length) { templates.push({ id: uid(), name: t.name, exerciseIds }); added++; }
       });
-      await saveTemplates();
-      if (missingNames.size) {
+      const ok = await saveTemplates();
+      if (!ok) { /* saveTemplates said so */ }
+      else if (missingNames.size) {
         const list = Array.from(missingNames).slice(0, 3).join(", ") + (missingNames.size > 3 ? "…" : "");
         showToast(`Added ${added} template${added === 1 ? "" : "s"} — missing exercises: ${list}`);
       } else {
@@ -3382,9 +3528,9 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         if (idx > -1) { templates[idx].exerciseIds = exerciseIds; updated++; }
         else { templates.push({ id: uid(), name: t.name, exerciseIds }); created++; }
       });
-      await saveTemplates();
+      const ok = await saveTemplates();
       const missingMsg = missingNames.size ? ` — missing: ${Array.from(missingNames).slice(0, 3).join(", ")}${missingNames.size > 3 ? "…" : ""}` : "";
-      showToast(`Updated ${updated}, created ${created}${missingMsg}`);
+      if (ok) showToast(`Updated ${updated}, created ${created}${missingMsg}`);
       render();
     });
 
@@ -3398,8 +3544,7 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         const key = t.name.trim().toLowerCase();
         if (DAY_RENAME_MAP[key]) { t.name = DAY_RENAME_MAP[key]; renamed++; }
       });
-      await saveTemplates();
-      showToast(renamed ? `Renamed ${renamed} template${renamed === 1 ? "" : "s"}` : "No old-named templates found to rename");
+      if (await saveTemplates()) showToast(renamed ? `Renamed ${renamed} template${renamed === 1 ? "" : "s"}` : "No old-named templates found to rename");
       render();
     });
 
@@ -3421,41 +3566,37 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         if (match) { match.videoUrl = url; matched++; }
         else unmatched.push(name);
       });
-      await saveLibrary();
+      const ok = await saveLibrary();
       const unmatchedMsg = unmatched.length ? ` — no match: ${unmatched.slice(0, 3).join(", ")}${unmatched.length > 3 ? "…" : ""}` : "";
-      showToast(matched ? `Applied ${matched} link${matched === 1 ? "" : "s"}${unmatchedMsg}` : `No links applied${unmatchedMsg || " — check the format"}`);
+      if (ok) showToast(matched ? `Applied ${matched} link${matched === 1 ? "" : "s"}${unmatchedMsg}` : `No links applied${unmatchedMsg || " — check the format"}`);
       render();
     });
 
     document.getElementById("wt-normalize-btn").addEventListener("click", async () => {
       if (!library.length) { showToast("No exercises in your library yet"); return; }
       library.forEach(ex => { ex.sets = 3; ex.reps = 10; });
-      await saveLibrary();
-      showToast("All exercises set to 3×10");
+      if (await saveLibrary()) showToast("All exercises set to 3×10");
       render();
     });
 
     document.getElementById("wt-set-name-save").addEventListener("click", async () => {
       const name = document.getElementById("wt-set-name").value.trim();
       profile = { ...(profile || {}), name };
-      await saveProfile();
-      showToast("Name saved");
+      if (await saveProfile()) showToast("Name saved");
       render();
     });
 
     document.getElementById("wt-set-apikey-save").addEventListener("click", async () => {
       const key = document.getElementById("wt-set-apikey").value.trim();
       profile = { ...(profile || {}), anthropicKey: key };
-      await saveProfile();
-      showToast(key ? "API key saved" : "API key cleared");
+      if (await saveProfile()) showToast(key ? "API key saved" : "API key cleared");
       render();
     });
 
     document.getElementById("wt-set-bodyweight-save").addEventListener("click", async () => {
       const bw = parseFloat(document.getElementById("wt-set-bodyweight").value) || 0;
       profile = { ...(profile || {}), bodyweight: bw };
-      await saveProfile();
-      showToast("Body weight saved");
+      if (await saveProfile()) showToast("Body weight saved");
       render();
     });
 
@@ -3469,6 +3610,13 @@ Lat Pulldown	https://youtube.com/..."></textarea>
         showToast("Select the text above and copy manually");
       }
     });
+
+    async function replaceFailed(result, what) {
+      if (result === "partial") await loadAll(); // show what is really saved
+      alert(result === "partial"
+        ? `The ${what} stopped partway, and this browser couldn't put everything back. Check your exercises, templates and history, and keep your backup file.`
+        : `The ${what} didn't work, so nothing was changed. This browser may be out of storage.`);
+    }
 
     async function restoreFromText(raw) {
       raw = (raw || "").trim();
@@ -3485,13 +3633,18 @@ Lat Pulldown	https://youtube.com/..."></textarea>
       }
       const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleDateString() : "an unknown date";
       if (!confirm(`Restore the backup from ${when}? It has ${parsed.sessions.length} workouts and replaces your current exercises and history.`)) return;
-      library = parsed.library;
-      sessions = parsed.sessions;
-      templates = Array.isArray(parsed.templates) ? parsed.templates : templates;
-      await saveLibrary();
-      await saveSessions();
-      await saveTemplates();
-      showToast("Data restored");
+      const newTemplates = Array.isArray(parsed.templates) ? parsed.templates : templates;
+      const result = await replaceStores({
+        "exercise-library": JSON.stringify(parsed.library),
+        "workout-sessions": JSON.stringify(parsed.sessions),
+        "workout-templates": JSON.stringify(newTemplates)
+      });
+      if (result === "saved") {
+        library = parsed.library;
+        sessions = parsed.sessions;
+        templates = newTemplates;
+        showToast("Data restored");
+      } else await replaceFailed(result, "restore");
       render();
     }
 
@@ -3511,28 +3664,7 @@ Lat Pulldown	https://youtube.com/..."></textarea>
     });
 
     document.getElementById("wt-download-btn").addEventListener("click", async () => {
-      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), library, sessions, templates }, null, 2);
-      const d = new Date();
-      const fname = `setlog-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
-      const blob = new Blob([payload], { type: "application/json" });
-      let done = false;
-      // On phones the share sheet offers "Save to Files", which works even from the home screen app.
-      try {
-        const file = new File([blob], fname, { type: "application/json" });
-        if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: "SETLOG backup" });
-          done = true;
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-      if (!done) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url; a.download = fname;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-      }
+      if (!(await downloadBackup(sessions))) return;
       try { localStorage.setItem("wt-last-backup", new Date().toISOString()); } catch (e) {}
       showToast("Backup saved");
       render();
@@ -3540,16 +3672,17 @@ Lat Pulldown	https://youtube.com/..."></textarea>
 
     document.getElementById("wt-reset-btn").addEventListener("click", async () => {
       if (!confirm("This deletes all exercises, history, templates, and any in-progress workout. This can't be undone. Continue?")) return;
-      library = [];
-      sessions = [];
-      templates = [];
-      active = null;
-      await saveLibrary();
-      await saveSessions();
-      await saveTemplates();
-      await saveActive();
-      showToast("Everything reset");
-      currentView = "exercises";
+      const result = await replaceStores({ "exercise-library": "[]", "workout-sessions": "[]", "workout-templates": "[]", "active-session": null });
+      if (result === "saved") {
+        library = [];
+        sessions = [];
+        templates = [];
+        active = null;
+        stopElapsedTimer();
+        hideProblem();
+        showToast("Everything reset");
+        currentView = "exercises";
+      } else await replaceFailed(result, "reset");
       render();
     });
   }
