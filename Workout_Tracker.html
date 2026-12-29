@@ -668,6 +668,45 @@
     .wt-set-next {animation:focus-set .2s ease-out}
     @keyframes focus-set {from {opacity:.55; transform:translateY(4px)}}
   }
+
+  /* ===== Start screen: the plate colors from Fitness. Red is push, blue is pull, yellow is legs, green is core. ===== */
+  body.wt-home { --bg: #101216; --surface: #1a1d23; --surface-2: #252932; --border: #353a44; --text: #f0f1f4; --text-muted: #a9b0bd; --accent: #f0f1f4;
+    --push: #e5483f; --pull: #4c86f0; --legs: #e9bd1f; --core: #3bb36c; --steel: #8b929e; }
+  .wt-home #wt-root { max-width: none; }
+  .wt-home .wt-topbar { display: none; }
+  .wt-home .wt-main { padding: 0 0 calc(100px + env(safe-area-inset-bottom)); }
+  .wt-hero { background: var(--surface); padding: 20px 20px 18px; }
+  .wt-home .wt-bottomnav { max-width: none; justify-content: center; } .wt-home .wt-navbtn { max-width: 120px; }
+  .wt-hero-in { max-width: 1040px; margin: 0 auto; }
+  .wt-hero h2 { margin: 0; font-size: clamp(32px, 9vw, 52px); line-height: 1.04; letter-spacing: -.025em; font-weight: 800; text-wrap: balance; }
+  .wt-hero p { margin: 10px 0 0; color: var(--text-muted); font-size: 16px; line-height: 1.45; }
+  .wt-bodies { display: flex; justify-content: center; gap: 9%; margin: 14px 0 12px; }
+  .wt-bodies svg { display: block; height: clamp(200px, 29vh, 300px); width: auto; }
+  .wt-bodies polygon { fill: #333945; stroke: var(--surface); stroke-width: 7; stroke-linejoin: round; }
+  .wt-bodies .push { fill: var(--push); } .wt-bodies .pull { fill: var(--pull); } .wt-bodies .legs { fill: var(--legs); } .wt-bodies .core { fill: var(--core); }
+  .wt-bodies .some { fill-opacity: .62; }
+  .wt-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  .wt-groups div { padding-top: 9px; border-top: 5px solid var(--c); } .wt-groups div + div { margin-left: 8px; }
+  .wt-groups dt { color: var(--text-muted); font-size: 14px; } .wt-groups dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .wt-groups dd small { font-size: 14px; font-weight: 500; color: var(--text-muted); }
+  .wt-go { max-width: 1080px; margin: 0 auto; padding: 18px 20px 0; }
+  .wt-go h3 { margin: 26px 0 4px; font-size: 21px; letter-spacing: -.01em; }
+  .wt-go .wt-btn-primary { min-height: 56px; font-size: 17px; color: #101216; } .wt-go .wt-btn-primary:active { background: #cfd3da; }
+  .wt-plan { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .wt-plan svg { display: block; width: 92px; height: 64px; }
+  .wt-plan strong { display: block; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+  .wt-plan span { display: block; margin-top: 3px; color: var(--text-muted); font-size: 14px; line-height: 1.4; }
+  .wt-plan .wt-btn { min-height: 48px; font-size: 15px; }
+  .wt-plan-tools { grid-column: 2 / -1; display: flex; gap: 18px; }
+  .wt-quiet { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 600 14px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .wt-go .wt-quiet:focus-visible, .wt-go .wt-btn:focus-visible { outline: 3px solid var(--pull); outline-offset: 3px; }
+  @media (min-width: 900px) {
+    .wt-hero { padding: 44px 32px 36px; }
+    .wt-hero-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 0 72px; }
+    .wt-bodies { grid-column: 2; grid-row: 1 / 3; gap: 44px; margin: 0; } .wt-bodies svg { height: 400px; }
+    .wt-hero-text { align-self: center; } .wt-go { padding: 28px 20px 0; } .wt-go > .wt-btn-primary { max-width: 360px; }
+    .wt-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  }
 </style>
 </head>
 <body>
@@ -1188,6 +1227,7 @@
     setNav();
     const training = !!active && currentView === "workout";
     document.body.classList.toggle("wt-training", training);
+    document.body.classList.toggle("wt-home", !active && currentView === "workout");
     const nav = document.getElementById("wt-root").previousElementSibling;
     const toggle = document.getElementById("wt-show-nav");
     toggle.hidden = !training || !nav?.shadowRoot;
@@ -1352,34 +1392,62 @@
   }
 
 
+  // Which plate color a muscle gets on the start screen
+  const PLATE_OF = Object.fromEntries(Object.entries({
+    push: ["chest", "front-deltoids", "triceps"], pull: ["upper-back", "back-deltoids", "trapezius", "biceps", "forearm"],
+    legs: ["quadriceps", "hamstring", "gluteal", "calves", "abductors", "adductor"], core: ["abs", "obliques", "lower-back"]
+  }).flatMap(([plate, list]) => list.map(m => [m, plate])));
+  const plateFor = (ex) => PLATE_OF[getExerciseVisual(ex).primary[0]] || "";
+
+  // One plate for each exercise, in its color, loaded on the end of a bar. Plates past 8 aren't drawn.
+  function platesFor(list) {
+    const shown = list.slice(0, 8), w = shown.length > 6 ? 7 : 9;
+    return `<svg viewBox="0 0 92 64" aria-hidden="true"><rect x="0" y="29" width="92" height="6" rx="2" fill="var(--steel)"/><rect x="8" y="23" width="5" height="18" rx="1.5" fill="var(--text)"/>${shown.map((e, i) => {
+      const h = 58 - i * 4;
+      return `<rect x="${15 + i * (w + 1.5)}" y="${32 - h / 2}" width="${w}" height="${h}" rx="2.5" fill="var(--${plateFor(e) || "steel"})"/>`;
+    }).join("")}</svg>`;
+  }
+
+  // The last 7 days on a body: a muscle worked directly is solid, and one that only helped is fainter
+  function homeHero() {
+    const since = Date.now() - 7 * 86400000, week = sessions.filter(s => new Date(s.date) >= since);
+    const main = new Set(), helped = new Set(), sets = { push: 0, pull: 0, legs: 0, core: 0 };
+    week.forEach(s => s.exercises.forEach(e => {
+      const n = e.mode === "cardio" ? 0 : e.sets.filter(x => x.done && !x.isWarmup).length;
+      if (!n) return;
+      const lib = library.find(l => l.id === e.libId), ex = { name: e.name, muscleGroup: lib ? lib.muscleGroup : "" }, v = getExerciseVisual(ex), plate = plateFor(ex);
+      v.primary.forEach(m => main.add(m)); v.secondary.forEach(m => helped.add(m));
+      if (plate) sets[plate] += n;
+    }));
+    const side = (key) => `<svg viewBox="0 0 1000 2200" aria-hidden="true">${BODY_MAP[key].map(([m, pts]) => {
+      const name = /soleus$/.test(m) ? "calves" : m, cls = main.has(name) ? PLATE_OF[name] || "" : helped.has(name) ? `${PLATE_OF[name] || ""} some` : "";
+      return pts.map(p => `<polygon points="${p}" class="${cls}"/>`).join("");
+    }).join("")}</svg>`;
+    const last = sessions[0], st = last && sessionStats(last);
+    const bits = last ? [st.totalSets && `${st.totalSets} set${st.totalSets === 1 ? "" : "s"}`, st.totalWeight && `${Math.round(st.totalWeight).toLocaleString()} lb moved`, st.durationMin && `${st.durationMin} min`].filter(Boolean) : [];
+    const words = Object.entries(sets).map(([k, n]) => `${k} ${n} sets`).join(", ");
+    return `<div class="wt-hero"><div class="wt-hero-in">
+      <div class="wt-hero-text"><h2>${week.length ? `${week.length} workout${week.length === 1 ? "" : "s"} in the last 7 days` : "Ready when you are"}</h2>
+        <p>${last ? `Last one: ${fmtDate(new Date(last.date))}${bits.length ? `<br>${bits.join(", ")}` : ""}` : "The muscles you train light up here."}</p></div>
+      <div class="wt-bodies" role="img" aria-label="Muscles worked in the last 7 days: ${words}">${side("front")}${side("back")}</div>
+      <dl class="wt-groups">${[["push", "Push"], ["pull", "Pull"], ["legs", "Legs"], ["core", "Core"]].map(([k, label]) => `<div style="--c:var(--${k})"><dt>${label}</dt><dd>${sets[k]} <small>set${sets[k] === 1 ? "" : "s"}</small></dd></div>`).join("")}</dl>
+    </div></div>`;
+  }
+
   function renderWorkout() {
     if (!active) {
-      let html = `
-        <div class="wt-empty">
-          <div class="wt-empty-title">No workout in progress</div>
-          Start one, add exercises from your library, and log sets as you go. A rest timer comes up after each set you log.
-        </div>
-        <button class="wt-btn wt-btn-primary wt-btn-block" id="wt-start-btn">Start Empty Workout</button>
-      `;
+      let html = homeHero() + `<div class="wt-go"><button class="wt-btn wt-btn-primary wt-btn-block" id="wt-start-btn">Start Empty Workout</button>`;
       if (templates.length) {
-        html += `<div class="wt-settings-title" style="margin:22px 0 8px;">Templates</div>`;
-        templates.forEach(t => {
-          html += `<div class="wt-lib-card">
-            <div class="wt-lib-head">
-              <div>
-                <div class="wt-lib-name">${escapeHtml(t.name)}</div>
-                <div class="wt-lib-meta">${t.exerciseIds.length} exercise${t.exerciseIds.length === 1 ? "" : "s"}</div>
-              </div>
-              <div class="wt-lib-actions">
-                <button class="wt-btn wt-btn-primary wt-btn-sm" data-start-tpl="${escapeHtml(t.id)}">Start</button>
-                <button class="wt-iconbtn" data-edit-tpl="${escapeHtml(t.id)}">✎</button>
-                <button class="wt-iconbtn" data-del-tpl="${escapeHtml(t.id)}">✕</button>
-              </div>
-            </div>
+        html += `<h3>Templates</h3><div class="wt-plans">${templates.map(t => {
+          const list = t.exerciseIds.map(id => library.find(e => e.id === id)).filter(Boolean), names = list.slice(0, 3).map(e => e.name).join(", ");
+          return `<div class="wt-plan">${platesFor(list)}
+            <div><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(names) || "No exercises yet"}${list.length > 3 ? ` and ${list.length - 3} more` : ""}</span></div>
+            <button class="wt-btn wt-btn-ghost" data-start-tpl="${escapeHtml(t.id)}" aria-label="Start ${escapeHtml(t.name)}">Start</button>
+            <div class="wt-plan-tools"><button class="wt-quiet" data-edit-tpl="${escapeHtml(t.id)}" aria-label="Edit ${escapeHtml(t.name)}">Edit</button><button class="wt-quiet" data-del-tpl="${escapeHtml(t.id)}" aria-label="Delete ${escapeHtml(t.name)}">Delete</button></div>
           </div>`;
-        });
+        }).join("")}</div>`;
       }
-      html += `<button class="wt-btn wt-btn-ghost wt-btn-block" id="wt-new-tpl-btn" style="margin-top:8px;">+ New Template</button>`;
+      html += `<button class="wt-btn wt-btn-ghost wt-btn-block" id="wt-new-tpl-btn" style="margin-top:16px;">+ New Template</button></div>`;
       $view.innerHTML = html;
       document.getElementById("wt-start-btn").addEventListener("click", startWorkout);
       document.getElementById("wt-new-tpl-btn").addEventListener("click", () => openTemplateModal(null));
