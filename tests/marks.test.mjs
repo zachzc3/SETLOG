@@ -13,7 +13,7 @@ const progress = async (data, scripts) => { const p = openPage({ html, scripts, 
 
 test("the line goes between workouts, after one on the same day, and only inside the chart", async () => {
   const seen = await progress(saved(["2026-02-01", "2026-03-04", "2026-03-15", "2026-04-01"]), [stub, app]);
-  assert.equal(seen.split("[2026-03-04@222]").length - 1, 3); assert.equal(seen.split("[2026-03-15@316]").length - 1, 3);
+  assert.equal(seen.split("[2026-03-04@156]").length - 1, 3); assert.equal(seen.split("[2026-03-15@215]").length - 1, 3);
   assert.doesNotMatch(seen, /\[2026-02-01|\[2026-04-01/);
 });
 test("without marks.js the charts still show", async () => { assert.match(await progress(saved(["2026-03-04"]), [app]), /Top Set Weight/); });

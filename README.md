@@ -11,6 +11,7 @@ Just open `Workout_Tracker.html` in a browser — no build step, no dependencies
 - Exercise library grouped by muscle group, with day tags (Push/Pull/Legs/Cardio)
 - Live workout logging: sets, reps, weight (editable ahead of time, auto-fills forward), warm-up sets, plate calculator
 - Inline rest timer (editable, manual start), elapsed session timer
+- Start screen with a muscle map of the last 7 days. Colors follow gym plates everywhere: red is push, blue is pull, yellow is legs, green is core, and steel is cardio or anything else
 - Workout templates, personal record tracking, reorderable exercises
 - Cardio mode (duration/distance) alongside strength exercises
 - Progress charts, full history, text-based backup/restore
