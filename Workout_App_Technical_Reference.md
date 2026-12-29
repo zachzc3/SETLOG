@@ -83,9 +83,12 @@ Simple key-value API provided by the Claude artifacts runtime. Not a traditional
 {
   "id": "string (uid)",
   "name": "string — e.g. \"Push Day A\"",
-  "exerciseIds": ["string — library id", "..."]
+  "exerciseIds": ["string — library id", "..."],
+  "days": [1, 4]
 }
 ```
+`days` is optional: the weekdays this template is planned for, where 0 is Sunday. The links `#start=<template id>` and `#plan` start a template and open the plan.
+
 Templates store only library IDs, not a frozen copy of sets/reps/weight. If a referenced exercise is later deleted from the library, it's silently skipped when the template is started.
 
 **Weight/reps preload:** `buildSessionExercise()` (used by both template-start and manual add) calls `getLastPerformance(libId, name)`, which scans `sessions` (newest-first) for the most recent finished session containing that exercise and returns its `done` sets in order. Each new set slot preloads that set-index's actual last-performed reps/weight; only sets beyond what was previously logged (or an exercise never done before) fall back to the library's static `reps`/`weight` defaults. Rest times (`restSets`/`restNext`) always come from the library directly — they're exercise-level, not session-level, so they never went stale.

@@ -682,6 +682,13 @@
   .wt-go { max-width: 1080px; margin: 0 auto; padding: 18px 20px 0; }
   .wt-go h3 { margin: 26px 0 4px; font-size: 21px; letter-spacing: -.01em; }
   .wt-go .wt-btn-primary { min-height: 56px; font-size: 17px; color: #101216; } .wt-go .wt-btn-primary:active { background: #cfd3da; }
+  @media (min-width: 900px) { .wt-go #wt-start-btn { width: 360px; display: block; } }
+  .wt-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 10px 0; padding: 0; list-style: none; }
+  .wt-week li { display: grid; justify-items: center; gap: 4px; padding: 8px 0; border: 1px solid var(--border); border-radius: 10px; color: var(--text-muted); font-size: 13px; }
+  .wt-week li.now { border-color: var(--text); color: var(--text); font-weight: 700; }
+  .wt-week i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font: 700 14px/1 var(--font); color: var(--text); }
+  .wt-week .due i { border: 2px solid var(--text-muted); } .wt-week .done i { background: var(--text); color: var(--bg); }
+  .wt-week-say { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
   .wt-plan { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 16px 0; border-bottom: 1px solid var(--border); }
   .wt-plan svg { display: block; width: 92px; height: 64px; }
   .wt-plan strong { display: block; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -850,6 +857,7 @@
 <div id="wt-modal-root"></div>
 
 <script src="/zach-personal/fitness/marks.js"></script>
+<script src="/zach-personal/fitness/plan.js"></script>
 <script>
 (function () {
   // window.storage only exists inside the Claude artifact runtime. On the website, data is kept in this
@@ -1573,14 +1581,60 @@
     </div></div>`;
   }
 
+  // ---------- WEEKLY PLAN ----------
+  // Worked out by plan.js in zach-personal. Without that file, templates work as before and the plan isn't shown.
+  function weekPlan(plan) {
+    if (!window.FitPlan || !templates.length) return "";
+    const edit = `<button class="wt-quiet" id="wt-plan-edit">${plan ? "Change the plan" : "Plan your week"}</button>`;
+    if (!plan) return `<h3>This week</h3><p class="wt-week-say">Pick a template for each day you train, and today's shows up here and on Today.</p>${edit}`;
+    return `<h3>This week</h3><ul class="wt-week">${plan.days.map(x => {
+      const state = !x.tpl ? "rest" : x.done ? "done" : "due", words = `${FitPlan.dayName(x.d)}: ${x.tpl ? `${x.tpl.name}, ${x.done ? "done" : "not done yet"}` : "rest"}`;
+      return `<li class="${state}${x === plan.today ? " now" : ""}" role="img" aria-label="${escapeHtml(words)}" title="${escapeHtml(words)}">${escapeHtml(FitPlan.dayName(x.d, "short"))}<i>${x.done ? "✓" : x.tpl ? "" : "–"}</i></li>`;
+    }).join("")}</ul><p class="wt-week-say">${escapeHtml(FitPlan.say(plan))}</p>${edit}`;
+  }
+
+  function openPlanModal() {
+    if (!window.FitPlan) return showToast("⚠ The plan couldn't load. Try again online");
+    if (!templates.length) return showToast("Make a template first, then plan your week");
+    document.getElementById("wt-modal-root").innerHTML = `<div class="wt-modal-backdrop"><div class="wt-modal" role="dialog" aria-label="Weekly plan">
+      <h2>Weekly plan</h2><div class="wt-settings-sub">It repeats every week. Doing a workout on a different day still counts.</div>
+      <div class="wt-form">${FitPlan.ORDER.map(d => {
+        const now = FitPlan.on(templates, d);
+        return `<div><label for="wt-day-${d}">${escapeHtml(FitPlan.dayName(d))}</label><select id="wt-day-${d}"><option value="">Rest</option>${templates.map(t => `<option value="${escapeHtml(t.id)}"${t === now ? " selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}</select></div>`;
+      }).join("")}</div>
+      <div class="wt-modal-actions"><button class="wt-btn wt-btn-ghost" id="wt-week-cancel">Cancel</button><button class="wt-btn wt-btn-primary" id="wt-week-save">Save plan</button></div></div></div>`;
+    document.getElementById("wt-week-cancel").addEventListener("click", closeModal);
+    document.getElementById("wt-week-save").addEventListener("click", async () => {
+      const before = templates;
+      templates = FitPlan.assign(templates, Object.fromEntries(FitPlan.ORDER.map(d => [d, document.getElementById("wt-day-" + d).value])));
+      if (!await saveTemplates()) { templates = before; return; } // the form stays open to try again
+      closeModal(); render(); showToast("Plan saved");
+    });
+  }
+
+  // Links from Today: #start=<template id> starts it, and #plan opens the plan. The address is cleared, so a reload doesn't do it twice.
+  function followLink() {
+    const hash = location.hash, start = hash.startsWith("#start=");
+    if (!start && hash !== "#plan") return;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!start) return openPlanModal();
+    let id = "";
+    try { id = decodeURIComponent(hash.slice(7)); } catch (e) { /* not a real link */ }
+    if (active) return;
+    if (templates.some(t => t.id === id)) startWorkoutFromTemplate(id);
+    else showToast("That template isn't on this device");
+  }
+
   function renderWorkout() {
     if (!active) {
-      let html = homeHero() + `<div class="wt-go"><button class="wt-btn wt-btn-primary wt-btn-block" id="wt-start-btn">Start Empty Workout</button>`;
+      const plan = window.FitPlan ? FitPlan.week(templates, sessions) : null, due = plan && plan.today.tpl && !plan.today.done ? plan.today.tpl : null;
+      let html = homeHero() + `<div class="wt-go">${due ? `<button class="wt-btn wt-btn-primary wt-btn-block" id="wt-due-btn" style="margin-bottom:10px;">Start ${escapeHtml(due.name)}</button>` : ""}<button class="wt-btn ${due ? "wt-btn-ghost" : "wt-btn-primary"} wt-btn-block" id="wt-start-btn">Start Empty Workout</button>${weekPlan(plan)}`;
+      const days = t => window.FitPlan ? FitPlan.daysOf(t).filter(d => FitPlan.on(templates, d) === t).map(d => FitPlan.dayName(d, "short")).join(", ") : "";
       if (templates.length) {
         html += `<h3>Templates</h3><div class="wt-plans">${templates.map(t => {
           const list = t.exerciseIds.map(id => library.find(e => e.id === id)).filter(Boolean), names = list.slice(0, 3).map(e => e.name).join(", ");
           return `<div class="wt-plan">${platesFor(list)}
-            <div><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(names) || "No exercises yet"}${list.length > 3 ? ` and ${list.length - 3} more` : ""}</span></div>
+            <div><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(names) || "No exercises yet"}${list.length > 3 ? ` and ${list.length - 3} more` : ""}</span>${days(t) ? `<span>${escapeHtml(days(t))}</span>` : ""}</div>
             <button class="wt-btn wt-btn-ghost" data-start-tpl="${escapeHtml(t.id)}" aria-label="Start ${escapeHtml(t.name)}">Start</button>
             <div class="wt-plan-tools"><button class="wt-quiet" data-edit-tpl="${escapeHtml(t.id)}" aria-label="Edit ${escapeHtml(t.name)}">Edit</button><button class="wt-quiet" data-del-tpl="${escapeHtml(t.id)}" aria-label="Delete ${escapeHtml(t.name)}">Delete</button></div>
           </div>`;
@@ -1589,6 +1643,8 @@
       html += `<button class="wt-btn wt-btn-ghost wt-btn-block" id="wt-new-tpl-btn" style="margin-top:16px;">+ New Template</button></div>`;
       $view.innerHTML = html;
       document.getElementById("wt-start-btn").addEventListener("click", startWorkout);
+      document.getElementById("wt-due-btn")?.addEventListener("click", () => startWorkoutFromTemplate(due.id));
+      document.getElementById("wt-plan-edit")?.addEventListener("click", openPlanModal);
       document.getElementById("wt-new-tpl-btn").addEventListener("click", () => openTemplateModal(null));
       document.querySelectorAll("[data-start-tpl]").forEach(b => {
         b.addEventListener("click", () => startWorkoutFromTemplate(b.dataset.startTpl));
@@ -3197,7 +3253,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       const exerciseIds = tplSelectedOrder.slice();
       if (tplId) {
         const idx = templates.findIndex(t => t.id === tplId);
-        if (idx > -1) templates[idx] = { id: tplId, name, exerciseIds };
+        if (idx > -1) templates[idx] = { ...templates[idx], name, exerciseIds }; // keeps its days in the plan
       } else {
         const dup = templates.find(t => t.name.trim().toLowerCase() === name.toLowerCase());
         if (dup) {
@@ -4168,6 +4224,7 @@ Lat Pulldown	https://youtube.com/..."></textarea>
     if (waitingForSignIn()) showSignInNote();
     else maybeShowOnboarding();
     if (active) startElapsedTimer();
+    if (!document.getElementById("wt-modal-root").childElementCount) followLink();
   })();
 })();
 </script>
