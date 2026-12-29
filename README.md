@@ -16,6 +16,7 @@ Just open `Workout_Tracker.html` in a browser — no build step, no dependencies
 - Progress charts, full history, text-based backup/restore
 - **Body view on Progress (`#body`)**: weight, steps, blood pressure, waist, body fat, calories eaten and the last workout on one screen, with a chart for each. The data is shared with [Coach](https://zachzc3.github.io/zach-personal/coach/) and [MacroScale](https://zachzc3.github.io/zach-personal/macro-tracker/) when they are opened in the same browser.
 - **Add Today's Numbers**: saves weight, blood pressure, pulse and waist into Coach's data (`coach_v1`), so they appear in all three. Scale and Garmin files are still added in Coach. Body data isn't part of SETLOG's own backup file; use Coach's backup button.
+- **Marked days**: a day marked on [Fitness Trends](https://zachzc3.github.io/zach-personal/fitness/trends.html), such as an injury, shows as a line on the Progress charts. In the charts with a bar for each workout, it sits between the last workout up to that day and the first one after. The marks are read from `coach_v1` and drawn by `marks.js` in zach-personal.
 - Bodyweight exercises use Coach's 7-day average weight from around the workout date. If there was no weigh-in in the 30 days before, they use the weight typed in Settings.
 - Optional AI-generated routines (needs your own Anthropic API key when run outside Claude — see Settings; the key is kept only until the page closes)
 

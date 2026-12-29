@@ -692,6 +692,7 @@
 
 <div id="wt-modal-root"></div>
 
+<script src="/zach-personal/fitness/marks.js"></script>
 <script>
 (function () {
   // window.storage only exists inside the Claude artifact runtime. On the website, data is kept in this
@@ -2236,6 +2237,13 @@
     return out;
   }
 
+  // Days marked on Fitness Trends, such as an injury, drawn by its marks.js. Without that file the charts just have no lines.
+  function markedDays(box) {
+    let coach = null;
+    try { coach = JSON.parse(localStorage.getItem("coach_v1")); } catch (e) { /* no lines then */ }
+    return window.FitMarks ? window.FitMarks.lines(coach, { paper: "var(--surface)", ...box }) : "";
+  }
+
   function bodyChart(m) {
     const today = dayKey(new Date());
     const newest = m.points.length ? m.points[m.points.length - 1].key : today;
@@ -2258,7 +2266,7 @@
     }).join("");
     const legend = m.lines ? `<div class="wt-body-legend">${m.lines.map((l, i) => `<span><i style="background:${colors[i]}"></i>${l}</span>`).join("")}</div>` : "";
     return `${legend}<svg id="wt-body-chart" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${escapeHtml(m.label)} from ${shortDay(from)} to ${shortDay(newest)}" style="display:block;touch-action:pan-y;">
-        ${grid}${lines}<line id="wt-body-cross" y1="${T}" y2="${H - B}" stroke="var(--text-muted)" visibility="hidden"/>
+        ${grid}${lines}${markedDays({ at: k => k >= from && k <= newest ? x(k) : null, left: L, right: W - R, top: T, bottom: H - B })}<line id="wt-body-cross" y1="${T}" y2="${H - B}" stroke="var(--text-muted)" visibility="hidden"/>
         <text x="${L}" y="${H - 6}" font-size="12" fill="var(--text-muted)">${shortDay(from)}</text>
         <text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="12" fill="var(--text-muted)">${shortDay(newest)}</text></svg>
       <div id="wt-body-read" class="wt-body-read" aria-live="polite">${escapeHtml(m.read(pts[pts.length - 1]))}</div>
@@ -3282,7 +3290,11 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - 6}" y2="${y.toFixed(1)}" stroke="#2A3140" stroke-width="1"/>
               <text x="2" y="${(y + 3).toFixed(1)}" font-size="9" fill="#8A93A6">${val}</text>`;
     }).join("");
-    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">${gridLines}${bars}</svg>`;
+    // Bars are workouts, not days, so a marked day goes between the last workout up to that day and the first one after it
+    const days = opts.days || [];
+    const marked = markedDays({ left: padL, right: w - 10, top: padT, bottom: h - padB,
+      at: k => { const i = days.findIndex(d => d > k); return i > 0 ? padL + i * barW : null; } });
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">${gridLines}${bars}${marked}</svg>`;
   }
 
   function weeklyMuscleSets() {
@@ -3336,6 +3348,7 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
     const recent = sessions.slice(0, 10).slice().reverse(); // oldest to newest, last 10
     const weights = recent.map(s => sessionStats(s).totalWeight);
     const durations = recent.map(s => sessionStats(s).durationMin || 0);
+    const days = recent.map(s => dayKey(new Date(s.date)));
     const dateLabels = recent.map(s => new Date(s.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
 
     const totalAllTime = sessions.reduce((sum, s) => sum + sessionStats(s).totalWeight, 0);
@@ -3355,11 +3368,11 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
       </div>
       <div class="wt-settings-card">
         <div class="wt-settings-title">Weight Moved (Last ${recent.length} Sessions)</div>
-        ${svgBarChart(weights, dateLabels, { color: "#F2A93B" })}
+        ${svgBarChart(weights, dateLabels, { color: "#F2A93B", days })}
       </div>
       <div class="wt-settings-card">
         <div class="wt-settings-title">Workout Duration, Minutes (Last ${recent.length} Sessions)</div>
-        ${svgBarChart(durations, dateLabels, { color: "#4ADE80" })}
+        ${svgBarChart(durations, dateLabels, { color: "#4ADE80", days })}
       </div>
     `;
 
@@ -3380,14 +3393,14 @@ Respond with ONLY minified JSON, no markdown fences, no commentary, in exactly t
           const loggedSets = e.sets.filter(x => x.done);
           if (!loggedSets.length) return;
           const topWeight = e.usesWeight ? Math.max(...loggedSets.map(x => Number(x.weight) || 0)) : null;
-          points.push(topWeight);
+          points.push({ v: topWeight, day: dayKey(new Date(s.date)) });
         });
       });
       const trimmed = points.slice(-10);
-      if (trimmed.some(v => v > 0)) {
+      if (trimmed.some(p => p.v > 0)) {
         html += `<div class="wt-settings-card">
           <div class="wt-settings-title">${escapeHtml(name)} — Top Set Weight</div>
-          ${svgBarChart(trimmed, [], { color: "#7DA6F2" })}
+          ${svgBarChart(trimmed.map(p => p.v), [], { color: "#7DA6F2", days: trimmed.map(p => p.day) })}
         </div>`;
       }
     });
