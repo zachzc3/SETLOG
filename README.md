@@ -4,7 +4,7 @@ A personal workout logging app built around one gym, one set of equipment, and r
 
 ## Run it
 
-Just open `Workout_Tracker.html` in a browser — no build step, no dependencies. Data is saved to that browser's `localStorage` when run outside Claude, and copied to your other devices if you sign in ([Fitness](https://github.com/zachzc3/zach-personal/tree/main/fitness)) (see `Workout_App_Technical_Reference.md` for how the storage shim works).
+Just open `Workout_Tracker.html` in a browser — no build step, no dependencies. On the web, https://zachzc3.github.io/SETLOG/ opens it (`index.html` only redirects there). Data is saved to that browser's `localStorage` when run outside Claude, and copied to your other devices if you sign in ([Fitness](https://github.com/zachzc3/zach-personal/tree/main/fitness)) (see `Workout_App_Technical_Reference.md` for how the storage shim works).
 
 ## Features
 
